@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("api/v1/orders")]
+[Tags("Orders")]
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _OrderService;

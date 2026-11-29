@@ -38,12 +38,18 @@ var app = builder.Build();
 
 builder.Services.AddSwaggerGen(options =>
 {
+    options.SwaggerDoc("v1", new()
+    {
+        Title = "Addis Eats API",
+        Version = "v1",
+        Description = "API for managing restaurants, menus, and customer orders."
+    });
+
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
     options.IncludeXmlComments(xmlPath);
 });
-
 app.Map("/admin", adminApp =>
 {
     adminApp.UseMiddleware<ApiKeyMiddleware>();

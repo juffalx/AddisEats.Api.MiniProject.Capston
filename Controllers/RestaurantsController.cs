@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("api/v1/[Controller]")]
+[Tags("restaurant")]
 
 public class RestaurantsController : ControllerBase
 {
