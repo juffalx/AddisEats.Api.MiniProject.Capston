@@ -14,12 +14,12 @@ public class AuditActionFilter : IActionFilter
     public void OnActionExecuting(ActionExecutingContext context)
     {
         var actionName = context.ActionDescriptor.DisplayName;
-        var arguments = context.ActionArguments;
+        var argumentNames = context.ActionArguments.Keys;
 
         _logger.LogInformation(
-            "Action {ActionName} called with arguments: {@Arguments}",
+            "Action {ActionName} called. Argument names: {ArgumentNames}",
             actionName,
-            arguments);
+            string.Join(", ", argumentNames));
     }
 
     public void OnActionExecuted(ActionExecutedContext context)
