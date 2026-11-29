@@ -6,9 +6,11 @@ using AddisEats.Api.MiniProject.Capston.Services.RestaurantService;
 using AddisEats.Api.MiniProject.Capston.Services.Test;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Reflection;
+using System.IO;
+
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<TestScopedService>();
@@ -34,6 +36,13 @@ builder.Services.AddControllers()
 builder.Services.AddScoped<AuditActionFilter>();
 var app = builder.Build();
 
+builder.Services.AddSwaggerGen(options =>
+{
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
+    options.IncludeXmlComments(xmlPath);
+});
 
 app.Map("/admin", adminApp =>
 {

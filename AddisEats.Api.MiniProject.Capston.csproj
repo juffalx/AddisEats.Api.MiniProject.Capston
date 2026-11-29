@@ -4,6 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile> 
+    <!-- Generate ጥቅሙ bulid ሲያደርግ xml docmentation file create ያደርግልናል -->
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <!-- noWarn ሚለው ደግሞ xml የሌላቸውን error እንዳያመጣብን ያደርጋል -->
   </PropertyGroup>
 
   <ItemGroup>

@@ -4,6 +4,10 @@ using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Services.OrderService;
 using Microsoft.AspNetCore.Mvc;
 
+/// <summary>
+/// Provides endpoints for retrieving and creating customer orders.
+/// </summary>
+
 [ApiController]
 [Route("api/v1/orders")]
 public class OrdersController : ControllerBase
@@ -14,6 +18,14 @@ public class OrdersController : ControllerBase
     {
         _OrderService = orderService;
     }
+
+    /// <summary>
+    /// Retrieves an order using its unique identifier.
+    /// </summary>
+    /// <param name="id">The unique identifier of the order.</param>
+    /// <returns>The requested order.</returns>
+    /// <response code="200">Returns the requested order.</response>
+    /// <response code="404">The order was not found.</response>
 
     [HttpGet("{id:int}", Name = "GetOrderById")]
     [ProducesResponseType(typeof(Order), StatusCodes.Status200OK)]
@@ -27,7 +39,13 @@ public class OrdersController : ControllerBase
 
         return Ok(order);
     }
-
+    /// <summary>
+    ///     Creates a new customer order.
+    /// </summary>
+    /// <param name="req">The order information submitted by the customer.</param>
+    /// <returns>The newly created order.</returns>
+    /// <response code="201">The order was successfully created.</response>
+    /// <response code="400">The order request was invalid or could not be processed.</response>
     [HttpPost]
     [ProducesResponseType(typeof(Order), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
