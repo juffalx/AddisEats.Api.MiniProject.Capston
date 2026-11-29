@@ -12,6 +12,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<TestScopedService>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
@@ -32,6 +33,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddScoped<AuditActionFilter>();
 var app = builder.Build();
+
 
 app.Map("/admin", adminApp =>
 {

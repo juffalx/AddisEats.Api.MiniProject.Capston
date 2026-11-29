@@ -12,10 +12,12 @@ public class OrderService : IOrderService
 
     private static int NextId = 1;
     private readonly ILogger<OrderService> _logger;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public OrderService(ILogger<OrderService> logger)
+    public OrderService(ILogger<OrderService> logger, IHttpContextAccessor httpContextAccessor)
     {
         _logger = logger;
+        _httpContextAccessor = httpContextAccessor;
     }
     public Result<Order> Add(CreateOrderRequest req)
     {
@@ -60,13 +62,15 @@ public class OrderService : IOrderService
         };
 
         _Orders.Add(result);
+        var correlationId = _httpContextAccessor.HttpContext?.TraceIdentifier;
 
         _logger.LogInformation(
-     "Order {OrderId} placed at Restaurant {RestaurantId}, Quantity: {Qty}, Total: {TotalAmount} ETB",
+      "Order {OrderId} placed at Restaurant {RestaurantId}, Quantity: {Qty}, Total: {TotalAmount} ETB, CoreletionId : {correlationId},",
      result.Id,
      result.RestaurantId,
      result.Qty,
-     result.TotalAmount
+     result.TotalAmount,
+     correlationId
  );
 
         return Result<Order>.Success(result);
