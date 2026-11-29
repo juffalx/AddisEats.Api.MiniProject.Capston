@@ -1,86 +1,87 @@
 
-using AddisEats.Api.MiniProject.Capston.Filters;
-using AddisEats.Api.MiniProject.Capston.Middleware;
-using AddisEats.Api.MiniProject.Capston.Services.OrderService;
-using AddisEats.Api.MiniProject.Capston.Services.RestaurantService;
-using AddisEats.Api.MiniProject.Capston.Services.Test;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Reflection;
-using System.IO;
+    using AddisEats.Api.MiniProject.Capston.Filters;
+    using AddisEats.Api.MiniProject.Capston.Middleware;
+    using AddisEats.Api.MiniProject.Capston.Services.OrderService;
+    using AddisEats.Api.MiniProject.Capston.Services.RestaurantService;
+    using AddisEats.Api.MiniProject.Capston.Services.Test;
+    using System.Text.Json;
+    using System.Text.Json.Serialization;
+    using System.Reflection;
+    using System.IO;
 
 
-var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddScoped<IRestaurantService, RestaurantService>();
-builder.Services.AddScoped<IOrderService, OrderService>();
-builder.Services.AddScoped<TestScopedService>();
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllers()
-    .AddJsonOptions(o =>
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Services.AddScoped<IRestaurantService, RestaurantService>();
+    builder.Services.AddScoped<IOrderService, OrderService>();
+    builder.Services.AddScoped<TestScopedService>();
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddControllers()
+        .AddJsonOptions(o =>
+        {
+            o.JsonSerializerOptions.PropertyNamingPolicy =
+                JsonNamingPolicy.CamelCase;
+
+            o.JsonSerializerOptions.DefaultIgnoreCondition =
+                JsonIgnoreCondition.WhenWritingNull;
+
+            o.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter()
+            );
+        })
+        .AddMvcOptions(options =>
+        {
+            options.Filters.AddService<AuditActionFilter>();
+        });
+
+    builder.Services.AddScoped<AuditActionFilter>();
+    builder.Services.AddSwaggerGen(options =>
     {
-        o.JsonSerializerOptions.PropertyNamingPolicy =
-            JsonNamingPolicy.CamelCase;
+        options.SwaggerDoc("v1", new()
+        {
+            Title = "Addis Eats API",
+            Version = "v1",
+            Description = "API for managing restaurants, menus, and customer orders."
+        });
 
-        o.JsonSerializerOptions.DefaultIgnoreCondition =
-            JsonIgnoreCondition.WhenWritingNull;
+        var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+        var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
-        o.JsonSerializerOptions.Converters.Add(
-            new JsonStringEnumConverter()
-        );
-    })
-    .AddMvcOptions(options =>
-    {
-        options.Filters.AddService<AuditActionFilter>();
+        options.IncludeXmlComments(xmlPath);
     });
 
-builder.Services.AddScoped<AuditActionFilter>();
-var app = builder.Build();
+    var app = builder.Build();
 
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new()
+    app.Map("/admin", adminApp =>
     {
-        Title = "Addis Eats API",
-        Version = "v1",
-        Description = "API for managing restaurants, menus, and customer orders."
+        adminApp.UseMiddleware<ApiKeyMiddleware>();
+
     });
 
-    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    // app.MapGet("/test-error", () =>
+    // {
+    //     throw new Exception("Test exception");
+    // });
 
-    options.IncludeXmlComments(xmlPath);
-});
-app.Map("/admin", adminApp =>
-{
-    adminApp.UseMiddleware<ApiKeyMiddleware>();
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
+    app.UseMiddleware<ExceptionMiddleware>();
 
-});
+    app.UseMiddleware<CorrelationIdMiddleware>();
 
-// app.MapGet("/test-error", () =>
-// {
-//     throw new Exception("Test exception");
-// });
+    app.UseMiddleware<RequestTimingMiddleware>();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-app.UseMiddleware<ExceptionMiddleware>();
+    app.UseCors("frontend");
 
-app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseHttpsRedirection();
 
-app.UseMiddleware<RequestTimingMiddleware>();
+    app.UseAuthorization();
 
-app.UseCors("frontend");
-
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
-app.MapControllers();
+    app.MapControllers();
 
 
 
 
-app.Run();
+    app.Run();
