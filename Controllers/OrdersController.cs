@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 [Route("api/v1/orders")]
 public class OrdersController : ControllerBase
 {
-    private  readonly IOrderService _OrderService;
+    private readonly IOrderService _OrderService;
 
     public OrdersController(IOrderService orderService)
     {
@@ -16,6 +16,8 @@ public class OrdersController : ControllerBase
     }
 
     [HttpGet("{id:int}", Name = "GetOrderById")]
+    [ProducesResponseType(typeof(Order), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult GetOrderById(int id)
     {
         var order = _OrderService.GetByID(id);
@@ -27,23 +29,25 @@ public class OrdersController : ControllerBase
     }
 
     [HttpPost]
-public IActionResult CreateOrder(CreateOrderRequest req)
-{
-    var result = _OrderService.Add(req);
-
-    if (result.IsSuccess)
+    [ProducesResponseType(typeof(Order), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public IActionResult CreateOrder(CreateOrderRequest req)
     {
-        return CreatedAtAction(
-            nameof(GetOrderById),
-            new { id = result.Value!.Id },
-            result.Value
-        );
+        var result = _OrderService.Add(req);
+
+        if (result.IsSuccess)
+        {
+            return CreatedAtAction(
+                nameof(GetOrderById),
+                new { id = result.Value!.Id },
+                result.Value
+            );
+        }
+
+        return BadRequest(new
+        {
+            code = result.Error!.Code,
+            message = result.Error.Message
+        });
     }
-
-    return BadRequest(new
-    {
-        code = result.Error!.Code,
-        message = result.Error.Message
-    });
-}
 }
