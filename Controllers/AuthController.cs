@@ -1,0 +1,29 @@
+using AddisEats.Api.MiniProject.Capston.DTOs.Auth;
+using AddisEats.Api.MiniProject.Capston.Services.AuthService;
+using Microsoft.AspNetCore.Identity.Data;
+using Microsoft.AspNetCore.Mvc;
+
+[ApiController]
+[Route("api/v1/auth")]
+public class AuthController : ControllerBase
+{
+    private readonly IAuthService _authService;
+
+    public AuthController(IAuthService authService)
+    {
+        _authService = authService;
+    }
+
+    [HttpPost("register")]
+    public IActionResult Register(UserRegisterRequest request)
+    {
+        var result = _authService.Register(request);
+
+        if (!result.IsSuccess)
+        {
+            return Conflict(result.Error);
+        }
+
+        return StatusCode(201, result.Value);
+    }
+}

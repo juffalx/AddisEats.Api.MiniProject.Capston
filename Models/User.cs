@@ -3,14 +3,13 @@ namespace AddisEats.Api.MiniProject.Capston.Models;
 
 public class User
 {
-    public int Id{get; set;}
-    [EthiopianMobile]
+    public int Id { get; set; }
     public string PhoneNumber { get; set; } = string.Empty;
 
     public string PasswordHash { get; set; } = string.Empty;
 
     public UserRole Role { get; set; } = UserRole.Customer;
-    
+
 
 }
 

@@ -1,87 +1,93 @@
 
-    using AddisEats.Api.MiniProject.Capston.Filters;
-    using AddisEats.Api.MiniProject.Capston.Middleware;
-    using AddisEats.Api.MiniProject.Capston.Services.OrderService;
-    using AddisEats.Api.MiniProject.Capston.Services.RestaurantService;
-    using AddisEats.Api.MiniProject.Capston.Services.Test;
-    using System.Text.Json;
-    using System.Text.Json.Serialization;
-    using System.Reflection;
-    using System.IO;
+using AddisEats.Api.MiniProject.Capston.Filters;
+using AddisEats.Api.MiniProject.Capston.Middleware;
+using AddisEats.Api.MiniProject.Capston.Services.OrderService;
+using AddisEats.Api.MiniProject.Capston.Services.RestaurantService;
+using AddisEats.Api.MiniProject.Capston.Services.Test;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Reflection;
+using System.IO;
+using AddisEats.Api.MiniProject.Capston.Services.AuthService;
+using Microsoft.AspNetCore.Identity;
+using AddisEats.Api.MiniProject.Capston.Models;
 
 
-    var builder = WebApplication.CreateBuilder(args);
-    builder.Services.AddScoped<IRestaurantService, RestaurantService>();
-    builder.Services.AddScoped<IOrderService, OrderService>();
-    builder.Services.AddScoped<TestScopedService>();
-    builder.Services.AddHttpContextAccessor();
-    builder.Services.AddControllers()
-        .AddJsonOptions(o =>
-        {
-            o.JsonSerializerOptions.PropertyNamingPolicy =
-                JsonNamingPolicy.CamelCase;
-
-            o.JsonSerializerOptions.DefaultIgnoreCondition =
-                JsonIgnoreCondition.WhenWritingNull;
-
-            o.JsonSerializerOptions.Converters.Add(
-                new JsonStringEnumConverter()
-            );
-        })
-        .AddMvcOptions(options =>
-        {
-            options.Filters.AddService<AuditActionFilter>();
-        });
-
-    builder.Services.AddScoped<AuditActionFilter>();
-    builder.Services.AddSwaggerGen(options =>
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<IRestaurantService, RestaurantService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<TestScopedService>();
+builder.Services.AddScoped<AuditActionFilter>();
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
     {
-        options.SwaggerDoc("v1", new()
-        {
-            Title = "Addis Eats API",
-            Version = "v1",
-            Description = "API for managing restaurants, menus, and customer orders."
-        });
+        o.JsonSerializerOptions.PropertyNamingPolicy =
+            JsonNamingPolicy.CamelCase;
 
-        var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-        var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+        o.JsonSerializerOptions.DefaultIgnoreCondition =
+            JsonIgnoreCondition.WhenWritingNull;
 
-        options.IncludeXmlComments(xmlPath);
+        o.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter()
+        );
+    })
+    .AddMvcOptions(options =>
+    {
+        options.Filters.AddService<AuditActionFilter>();
     });
 
-    var app = builder.Build();
 
-    app.Map("/admin", adminApp =>
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new()
     {
-        adminApp.UseMiddleware<ApiKeyMiddleware>();
-
+        Title = "Addis Eats API",
+        Version = "v1",
+        Description = "API for managing restaurants, menus, and customer orders."
     });
 
-    // app.MapGet("/test-error", () =>
-    // {
-    //     throw new Exception("Test exception");
-    // });
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
 
-    if (app.Environment.IsDevelopment())
-    {
-        app.UseSwagger();
-        app.UseSwaggerUI();
-    }
-    app.UseMiddleware<ExceptionMiddleware>();
+    options.IncludeXmlComments(xmlPath);
+});
 
-    app.UseMiddleware<CorrelationIdMiddleware>();
+var app = builder.Build();
 
-    app.UseMiddleware<RequestTimingMiddleware>();
+app.Map("/admin", adminApp =>
+{
+    adminApp.UseMiddleware<ApiKeyMiddleware>();
 
-    app.UseCors("frontend");
+});
 
-    app.UseHttpsRedirection();
+// app.MapGet("/test-error", () =>
+// {
+//     throw new Exception("Test exception");
+// });
 
-    app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+app.UseMiddleware<ExceptionMiddleware>();
 
-    app.MapControllers();
+app.UseMiddleware<CorrelationIdMiddleware>();
+
+app.UseMiddleware<RequestTimingMiddleware>();
+
+app.UseCors("frontend");
+
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
 
 
 
 
-    app.Run();
+app.Run();

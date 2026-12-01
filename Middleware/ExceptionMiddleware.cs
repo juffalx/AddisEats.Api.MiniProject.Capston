@@ -1,16 +1,19 @@
-using System.Net;  // http ሳታተስ ኮድ ይሰጠናል ለምሳሌ ያክል እንድ 500 እና another
-using System.Text.Json; // c# object ወደ json እንድንቀይረው ያደርገናል
+using System.Net;
+using System.Text.Json;
 
 namespace AddisEats.Api.MiniProject.Capston.Middleware;
 
 public class ExceptionMiddleware
 {
-    //  unexpected errors  API ካለ ካች ማድረግ ነው.
     private readonly RequestDelegate _next;
+    private readonly ILogger<ExceptionMiddleware> _logger;
 
-    public ExceptionMiddleware(RequestDelegate next)
+    public ExceptionMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionMiddleware> logger)
     {
         _next = next;
+        _logger = logger;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -19,9 +22,16 @@ public class ExceptionMiddleware
         {
             await _next(context);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
+            _logger.LogError(
+                ex,
+                "An unexpected error occurred while processing the request."
+            );
+
+            context.Response.StatusCode =
+                (int)HttpStatusCode.InternalServerError;
+
             context.Response.ContentType = "application/json";
 
             var response = new
