@@ -23,7 +23,64 @@ public class AuthService : IAuthService
         _passwordhasher = passwordHasher;
         _jwtOptions = jwtOptions.Value;
     }
+    private string GenerateAccessToken(User user)
+    {
+        // Each piece of information is a claim.
+        // In C#, Claim represents one piece of information 
+        // ስለዚ claim ክሬት እናደርጋለን
+        //? ለምሳሌ ያክል 
+        // sub //?ከሆነ => User Id 
+        // jti //? => Unique token id 
+        // name //? ሚለው ላይ ዋናው መገለጫው በኛ ኬዝ phoneNumber 
+        // role //? ሚለው ላይ User Role በተለይ በተልይ ለ Authorization እንጠቀምበታለን
 
+        // JWT  Claim ክሬት እናድርግ፤ ይህም ማለት ከ1 ብላይ ክሌም ስላለ
+
+        var Claims = new List<Claim>() {
+            new Claim("sub", user.Id.ToString()),
+            new Claim("jti", Guid.NewGuid().ToString()),
+            new Claim("name", user.PhoneNumber),
+            new Claim("role", user.Role.ToString())
+        };
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_jwtOptions.SecretKey)
+        );
+
+        // crate credential by using SigningCredentials የተሰጠውን key ከ algorizm ጋር አድርጎ 
+
+        var credential = new SigningCredentials(
+            key,
+            SecurityAlgorithms.HmacSha256
+        );
+
+
+        // create actual Jwt object
+        //issuer: who created the token — our API.
+        // audience: which application/API the token is intended for.
+        // claims: the user's identity information.
+        // expires: when the token becomes invalid.
+        // signingCredentials: how the token is signed.
+
+        var token = new JwtSecurityToken(
+            issuer: _jwtOptions.Issuer,
+            audience: _jwtOptions.Audience,
+            claims: Claims,
+            expires: DateTime.UtcNow.AddMinutes(
+                _jwtOptions.AccessTokenExpirationMinutes
+            ),
+            signingCredentials: credential
+        );
+
+        // hendler 
+        var tokenHandler = new JwtSecurityTokenHandler();
+
+        // በ string ስለሆነ ቶክኑን ምንልከው ግዴታ ወደ string serilization ማድረግ አለብን
+        var accessToken = tokenHandler.WriteToken(token);
+
+        return accessToken;
+
+    }
     public Result<UserRegisterResponse> Register(UserRegisterRequest request)
     {
 
@@ -45,7 +102,7 @@ public class AuthService : IAuthService
 
         var user = new User()
         {
-            Id = Seed._User.Max(u => u.Id) + 1,
+            Id = Seed._User.Count == 0 ? 1 : Seed._User.Max(token => token.Id) + 1,
             PhoneNumber = request.PhoneNumber,
         };
 
@@ -106,60 +163,7 @@ public class AuthService : IAuthService
             );
         }
 
-        // Each piece of information is a claim.
-        // In C#, Claim represents one piece of information 
-        // ስለዚ claim ክሬት እናደርጋለን
-        //? ለምሳሌ ያክል 
-        // sub //?ከሆነ => User Id 
-        // jti //? => Unique token id 
-        // name //? ሚለው ላይ ዋናው መገለጫው በኛ ኬዝ phoneNumber 
-        // role //? ሚለው ላይ User Role በተለይ በተልይ ለ Authorization እንጠቀምበታለን
-
-        // JWT  Claim ክሬት እናድርግ፤ ይህም ማለት ከ1 ብላይ ክሌም ስላለ
-
-        var Claims = new List<Claim>() {
-            new Claim("sub", user.Id.ToString()),
-            new Claim("jti", Guid.NewGuid().ToString()),
-            new Claim("name", user.PhoneNumber),
-            new Claim("role", user.Role.ToString())
-        };
-
-        // create Key ክሬዴንሺያል ክሬት ለምድረግ እንጠቀምበታል
-
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(_jwtOptions.SecretKey)
-        );
-
-        // crate credential by using SigningCredentials የተሰጠውን key ከ algorizm ጋር አድርጎ 
-
-        var credential = new SigningCredentials(
-            key,
-            SecurityAlgorithms.HmacSha256
-        );
-
-        // create actual Jwt object
-        //issuer: who created the token — our API.
-        // audience: which application/API the token is intended for.
-        // claims: the user's identity information.
-        // expires: when the token becomes invalid.
-        // signingCredentials: how the token is signed.
-
-        var token = new JwtSecurityToken(
-            issuer: _jwtOptions.Issuer,
-            audience: _jwtOptions.Audience,
-            claims: Claims,
-            expires: DateTime.UtcNow.AddMinutes(
-                _jwtOptions.AccessTokenExpirationMinutes
-            ),
-            signingCredentials: credential
-        );
-
-
-        // hendler 
-        var tokenHandler = new JwtSecurityTokenHandler();
-
-        // በ string ስለሆነ ቶክኑን ምንልከው ግዴታ ወደ string serilization ማድረግ አለብን
-        var accessToken = tokenHandler.WriteToken(token);
+        var accessToken = GenerateAccessToken(user);
 
 
         // Generate Secure 64 bit for Refresh token
@@ -199,11 +203,96 @@ public class AuthService : IAuthService
         refreshToken,
         user.Role
         );
-        
+
         // Console.WriteLine($"RefreshToken is => {Seed._RefreshTokens[0].Token}");
         return Result<UserLoginResponse>.Success(userResponse);
     }
+
+    public Result<UserLoginResponse> Refresh(string refreshToken)
+    {
+        // ከ seed ላይ ሪፍሬሽ ቶክኑን ተመሳሳይ ፊልተር እናደርገው እና storedToken እናስቀምጠዋለን
+        var storedToken = Seed._RefreshTokens.FirstOrDefault(
+            token => token.Token == refreshToken
+        );
+        // storedToken null ከሆነ invalid refreshtoken return yadergal
+        if (storedToken is null)
+        {
+            return Result<UserLoginResponse>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidRefreshToken",
+                    Message = "Invalid refresh token."
+                }
+            );
+        }
+        // storedToken ሪቮክ ካልተደረገ ወይም ደግሞ ኤክስፓየርዴት ከደረገ አሁንም ኢረር እንመልሳለን
+        if (storedToken.RevokedAt is not null ||
+        storedToken.ExpiresAt <= DateTime.UtcNow)
+        {
+            return Result<UserLoginResponse>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidRefreshToken",
+                    Message = "Invalid refresh token."
+                }
+            );
+        }
+        // በተላከን ሪፍሬሽ ቶክን የያዘውን user filter አድርገን user ላይ እናስቀምጠዋለን  ምክንያቱም ሌላ jwt create ለማድረግ same userid እና ሮል ያስፈልገናል
+        var user = Seed._User.FirstOrDefault(
+        user => user.Id == storedToken.UserId
+        );
+        // user ፊልተር ስናደርገው null  ከሆነ ወይም ካልተገኘ Error enmelsalen ምክንያቱም user delete የተደረገ Associate yehone refreshtoken
+        // ልናገኝ ስለምንችል so
+        if (user is null)
+        {
+            return Result<UserLoginResponse>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidRefreshToken",
+                    Message = "Invalid refresh token."
+                }
+            );
+        }
+
+        var newRefreshToken = Convert.ToBase64String(
+        RandomNumberGenerator.GetBytes(64)
+        );
+
+        var newRefreshTokenExpiry = DateTime.UtcNow.AddDays(14);
+
+        //revoked የተደረገውን RevokedAt ላይ ያስቀምጠው እና አዲስ create ያደረግነውን ደግሞ ReplacedByToken ላይ ያስቀምጠዋል
+        storedToken.RevokedAt = DateTime.UtcNow;
+        storedToken.ReplacedByToken = newRefreshToken;
+
+        // አዲሱን ቶክን seed ላይ ማስቀመጥ አለብን
+
+        Seed._RefreshTokens.Add(
+        new RefreshToken
+        {
+            Id = Seed._RefreshTokens.Count == 0 ? 1 : Seed._RefreshTokens.Max(token => token.Id) + 1,
+            UserId = user.Id,
+            Token = newRefreshToken,
+            ExpiresAt = newRefreshTokenExpiry
+        }
+
+        );
+
+        // crate new accessToken and return new user Login Response
+        var newAccessToken = GenerateAccessToken(user);
+
+        return Result<UserLoginResponse>.Success(
+        new UserLoginResponse(
+        user.Id,
+        newAccessToken,
+        newRefreshToken,
+        user.Role
+            )
+        );
+
+    }
+
 }
+
 
 
 

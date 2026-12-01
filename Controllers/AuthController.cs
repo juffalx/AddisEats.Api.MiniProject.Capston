@@ -39,4 +39,17 @@ public class AuthController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    [HttpPost("refresh")]
+    public IActionResult Refresh(UserRefreshRequest request)
+    {
+        var result = _authService.Refresh(request.RefreshToken);
+
+        if (!result.IsSuccess)
+        {
+            return Unauthorized(result.Error);
+        }
+
+        return Ok(result.Value);
+    }
 }
