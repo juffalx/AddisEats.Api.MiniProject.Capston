@@ -2,6 +2,7 @@
 using AddisEats.Api.MiniProject.Capston.DTOs;
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Services.OrderService;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 /// <summary>
@@ -27,10 +28,11 @@ public class OrdersController : ControllerBase
     /// <returns>The requested order.</returns>
     /// <response code="200">Returns the requested order.</response>
     /// <response code="404">The order was not found.</response>
-
+    [Authorize]
     [HttpGet("{id:int}", Name = "GetOrderById")]
     [ProducesResponseType(typeof(Order), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public IActionResult GetOrderById(int id)
     {
         var order = _OrderService.GetByID(id);
@@ -47,9 +49,11 @@ public class OrdersController : ControllerBase
     /// <returns>The newly created order.</returns>
     /// <response code="201">The order was successfully created.</response>
     /// <response code="400">The order request was invalid or could not be processed.</response>
+    [Authorize]
     [HttpPost]
     [ProducesResponseType(typeof(Order), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public IActionResult CreateOrder(CreateOrderRequest req)
     {
         var result = _OrderService.Add(req);

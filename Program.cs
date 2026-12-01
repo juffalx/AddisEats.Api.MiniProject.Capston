@@ -12,7 +12,9 @@ using AddisEats.Api.MiniProject.Capston.Services.AuthService;
 using Microsoft.AspNetCore.Identity;
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Configuration;
-
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -22,9 +24,40 @@ builder.Services.AddScoped<TestScopedService>();
 builder.Services.AddScoped<AuditActionFilter>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.Configure<JwtOptions>(
-    builder.Configuration.GetSection("Jwt")
-);
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+
+// AddAuthentication() selects the authentication system.
+// AddJwtBearer() configures how that system handles Bearer tokens.
+
+//JWT configuration 4 ነገሮችን ያጣራልናል
+// 1Check	Question
+// Signing key	ተቀይሯል ወይስ አልተቀየረም?
+// Issuer	ቶክኑን የሰጠው ማነው?
+// Audience	Was this token intended for our application?
+// Lifetime	Has this token expired?
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()!;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,  // signiture ቼክ ይደረጋል መቀየር አለመቀየሩ
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.SecretKey) // ቼክ ለማድረጊያ secretKey ከ appseting ባይንድ ከተድረገው ላይ ተጠቀም
+            ),
+
+            ValidateIssuer = true,  // check Issuer from jwt.Issuer ምንክንያቱም jwt ማለት ክሬት ለማድረግ የተጠቀምናቸው ዳታዎች ላይ ነው
+            ValidIssuer = jwt.Issuer,
+
+            ValidateAudience = true, // check audience from jwt.audience
+            ValidAudience = jwt.Audience,
+
+            ValidateLifetime = true,  // ላይቭታይሙንም ቼክ አድርገው expired ሆኗል ወይስ አልሆነም ሚለውን
+            ClockSkew = TimeSpan.FromSeconds(30)  //ቼክ ሲያደርግ የተወሰነ ልዩነት ፍቀድ በዚ ጊዜ 30 ሰከንድ የዘገየ ይቀበላል 
+        };
+    });
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
@@ -87,7 +120,10 @@ app.UseCors("frontend");
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+
 app.UseAuthorization();
+
 
 app.MapControllers();
 
