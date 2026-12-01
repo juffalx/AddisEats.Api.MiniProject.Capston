@@ -5,7 +5,7 @@ namespace AddisEats.Api.MiniProject.Capston.Datas;
 
 public static class Seed
 {
-    
+
     public static List<Restaurant> Restaurants = new List<Restaurant>
 {
     // Bole — 5 restaurants
@@ -158,4 +158,29 @@ public static class Seed
 
 
     };
+
+    public static List<User> _User = new List<User>()
+{
+    new User()
+    {
+        Id = 1,
+        Role = UserRole.Customer,
+        PhoneNumber = "0911121314",
+        PasswordHash = ""
+    },
+    new User()
+    {
+        Id = 2,
+        Role = UserRole.Restaurant,
+        PhoneNumber = "0910111213",
+        PasswordHash = ""
+    },
+    new User()
+    {
+        Id = 3,
+        Role = UserRole.Courier,
+        PhoneNumber = "0710203040",
+        PasswordHash = ""
+    }
+};
 }
