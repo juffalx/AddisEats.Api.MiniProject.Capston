@@ -11,6 +11,7 @@ using System.IO;
 using AddisEats.Api.MiniProject.Capston.Services.AuthService;
 using Microsoft.AspNetCore.Identity;
 using AddisEats.Api.MiniProject.Capston.Models;
+using AddisEats.Api.MiniProject.Capston.Configuration;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,9 @@ builder.Services.AddScoped<TestScopedService>();
 builder.Services.AddScoped<AuditActionFilter>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.Configure<JwtOptions>(
+    builder.Configuration.GetSection("Jwt")
+);
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {

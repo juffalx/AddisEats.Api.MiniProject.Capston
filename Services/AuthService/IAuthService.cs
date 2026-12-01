@@ -7,4 +7,5 @@ namespace AddisEats.Api.MiniProject.Capston.Services.AuthService;
 public interface IAuthService
 {
     public Result<UserRegisterResponse> Register(UserRegisterRequest request);
+    public Result<UserLoginResponse> Login(UserLoginRequest request);
 }

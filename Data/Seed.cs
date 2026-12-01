@@ -183,4 +183,7 @@ public static class Seed
         PasswordHash = ""
     }
 };
+
+
+    public static List<RefreshToken> _RefreshTokens = new();
 }

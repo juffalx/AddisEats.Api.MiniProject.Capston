@@ -26,4 +26,17 @@ public class AuthController : ControllerBase
 
         return StatusCode(201, result.Value);
     }
+
+    [HttpPost("login")]
+    public IActionResult Login(UserLoginRequest request)
+    {
+        var result = _authService.Login(request);
+
+        if (!result.IsSuccess)
+        {
+            return Unauthorized(result.Error);
+        }
+
+        return Ok(result.Value);
+    }
 }

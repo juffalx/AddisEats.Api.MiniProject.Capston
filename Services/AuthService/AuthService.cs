@@ -1,17 +1,27 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using AddisEats.Api.MiniProject.Capston.Configuration;
 using AddisEats.Api.MiniProject.Capston.Datas;
 using AddisEats.Api.MiniProject.Capston.DTOs.Auth;
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Results;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace AddisEats.Api.MiniProject.Capston.Services.AuthService;
 
 public class AuthService : IAuthService
 {
+    // di inject enadergalen
     private readonly IPasswordHasher<User> _passwordhasher;
-    public AuthService(IPasswordHasher<User> passwordHasher)
+    private readonly JwtOptions _jwtOptions;
+    public AuthService(IPasswordHasher<User> passwordHasher, IOptions<JwtOptions> jwtOptions)
     {
         _passwordhasher = passwordHasher;
+        _jwtOptions = jwtOptions.Value;
     }
 
     public Result<UserRegisterResponse> Register(UserRegisterRequest request)
@@ -49,8 +59,6 @@ public class AuthService : IAuthService
         Seed._User.Add(
             user
         );
-        // Test does written hashed or plain texts
-        Console.WriteLine($"Hasehd password is ====> | {HashedPassword} |");
         //7, return success 
         return Result<UserRegisterResponse>.Success(
          new UserRegisterResponse(
@@ -60,4 +68,148 @@ public class AuthService : IAuthService
          )
         );
     }
+
+    public Result<UserLoginResponse> Login(UserLoginRequest request)
+    {
+        //1, መጀመሪያ የላከው ስልክ አለ ወይ ካለ ወደ ፓስዎርድ ቼክ ማድረግ ከሌለ ደግሞ ሪጀክት እናደርጋለን
+
+        User? user = Seed._User.FirstOrDefault(user => user.PhoneNumber == request.PhoneNumber);
+        //2, user null ከሆነ error message return enadergalen
+        if (user is null)
+        {
+            return Result<UserLoginResponse>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidCredentials",
+                    Message = "Invalid phone number or password."
+                }
+            );
+        }
+
+        // verifyHashPassword faild or success ymelsal so 
+
+        var verificationResult = _passwordhasher.VerifyHashedPassword
+            (
+                user,
+                user.PasswordHash,
+                request.Password
+            );
+        // check adrgenew faild passwordVerificationResult Failed ከሆነ kehone 
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return Result<UserLoginResponse>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidCredentials",
+                    Message = "Invalid phone number or password."
+                }
+            );
+        }
+
+        // Each piece of information is a claim.
+        // In C#, Claim represents one piece of information 
+        // ስለዚ claim ክሬት እናደርጋለን
+        //? ለምሳሌ ያክል 
+        // sub //?ከሆነ => User Id 
+        // jti //? => Unique token id 
+        // name //? ሚለው ላይ ዋናው መገለጫው በኛ ኬዝ phoneNumber 
+        // role //? ሚለው ላይ User Role በተለይ በተልይ ለ Authorization እንጠቀምበታለን
+
+        // JWT  Claim ክሬት እናድርግ፤ ይህም ማለት ከ1 ብላይ ክሌም ስላለ
+
+        var Claims = new List<Claim>() {
+            new Claim("sub", user.Id.ToString()),
+            new Claim("jti", Guid.NewGuid().ToString()),
+            new Claim("name", user.PhoneNumber),
+            new Claim("role", user.Role.ToString())
+        };
+
+        // create Key ክሬዴንሺያል ክሬት ለምድረግ እንጠቀምበታል
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_jwtOptions.SecretKey)
+        );
+
+        // crate credential by using SigningCredentials የተሰጠውን key ከ algorizm ጋር አድርጎ 
+
+        var credential = new SigningCredentials(
+            key,
+            SecurityAlgorithms.HmacSha256
+        );
+
+        // create actual Jwt object
+        //issuer: who created the token — our API.
+        // audience: which application/API the token is intended for.
+        // claims: the user's identity information.
+        // expires: when the token becomes invalid.
+        // signingCredentials: how the token is signed.
+
+        var token = new JwtSecurityToken(
+            issuer: _jwtOptions.Issuer,
+            audience: _jwtOptions.Audience,
+            claims: Claims,
+            expires: DateTime.UtcNow.AddMinutes(
+                _jwtOptions.AccessTokenExpirationMinutes
+            ),
+            signingCredentials: credential
+        );
+
+
+        // hendler 
+        var tokenHandler = new JwtSecurityTokenHandler();
+
+        // በ string ስለሆነ ቶክኑን ምንልከው ግዴታ ወደ string serilization ማድረግ አለብን
+        var accessToken = tokenHandler.WriteToken(token);
+
+
+        // Generate Secure 64 bit for Refresh token
+
+        var RefToekn64Bytes = RandomNumberGenerator.GetBytes(64);
+
+        // convert to string and serilization
+        var refreshToken = Convert.ToBase64String(RefToekn64Bytes);
+
+        // for refresh Toekn expires date useing statndard UTc and 14 day convert
+        // ይሄ ማለት በየ14 ቀኑ refresh  yhonal  ወይም በሌላ ቋንቋ expires  yhonal
+        var refreshTokenExpiry = DateTime.UtcNow.AddDays(14);
+
+        // refresh token መቀመጥ አለበት ምክንያቱም store አድርገነው ከዛ ቡሀላ ሰርቨር እንዲገለገልበት ማድረግ አለብን ስለዚ
+        // ሞዴል ውስጥ አንድ entity create እናደርግለን ማለት ነው
+
+        // ከዛ ቡሃላ አንድ object create አድርገን Seed ላይ ያለው ጊዜያው እንደ database ምንጠቀምበት ላይ እናስቀምጠዋለን
+
+
+        Seed._RefreshTokens.Add(
+            new RefreshToken()
+            {
+                Id = Seed._RefreshTokens.Count + 1,
+                UserId = user.Id,
+                Token = refreshToken,
+                ExpiresAt = refreshTokenExpiry,
+            }
+        );
+
+
+        // return userLoginRestpose using id toekn refreshToken and roles
+
+        UserLoginResponse userResponse = new UserLoginResponse(
+
+        user.Id,
+        accessToken,
+        refreshToken,
+        user.Role
+        );
+        
+        // Console.WriteLine($"RefreshToken is => {Seed._RefreshTokens[0].Token}");
+        return Result<UserLoginResponse>.Success(userResponse);
+    }
 }
+
+
+
+
+
+
+
+
+
