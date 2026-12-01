@@ -546,3 +546,32 @@ The middleware pipeline is executed in the order registered in `Program.cs`.
 - Authentication and authorization ordering should be tested with an endpoint configured for ASP.NET Core authentication and `[Authorize]`.
 - Rate limiting and authentication can be added before authorization when configured.
 - The `/admin` API-key branch is separate from the main pipeline.
+
+## Day 61 – Exercise 8: JWT Claims Inspection
+
+The JWT access token was decoded using jwt.io.
+
+### Decoded Header
+
+- `alg`: HS256 – HMAC-SHA256 signing algorithm.
+- `typ`: JWT – identifies the token type.
+
+### Decoded Payload Claims
+
+| Claim  | Description                |
+| ------ | -------------------------- |
+| `sub`  | User ID                    |
+| `jti`  | Unique token identifier    |
+| `name` | User's phone number        |
+| `role` | User's role                |
+| `exp`  | Token expiration timestamp |
+| `iss`  | Token issuer               |
+| `aud`  | Intended token audience    |
+
+### Security Considerations
+
+I am comfortable exposing some claims, such as the user ID, issuer, audience, and expiration time. However, I have concerns about exposing personal information such as phone numbers.
+
+The `role` claim is also important because it is used for authorization. Exposing it is not automatically a security vulnerability, provided the API validates the JWT signature and trusts only claims from a validated token.
+
+JWT payloads are encoded, not encrypted. Anyone holding the token can decode and read its claims. Therefore, sensitive information should not be included unnecessarily.
