@@ -291,6 +291,43 @@ public class AuthService : IAuthService
 
     }
 
+
+    public Result<bool> Logout(string refreshToken)
+    {
+        var storedToken = Seed._RefreshTokens.FirstOrDefault(
+            token => token.Token == refreshToken
+        );
+
+        if (storedToken is null)
+        {
+            return Result<bool>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidRefreshToken",
+                    Message = "Invalid refresh token."
+                }
+            );
+        }
+
+
+        if (storedToken.RevokedAt is not null ||
+    storedToken.ExpiresAt <= DateTime.UtcNow)
+        {
+            return Result<bool>.Failure(
+                new Error
+                {
+                    Code = "Auth.InvalidRefreshToken",
+                    Message = "Invalid refresh token."
+                }
+            );
+        }
+
+        storedToken.RevokedAt = DateTime.UtcNow;
+
+        return Result<bool>.Success(true);
+    }
+
+
 }
 
 

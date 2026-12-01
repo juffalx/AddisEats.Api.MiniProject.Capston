@@ -8,5 +8,6 @@ public interface IAuthService
 {
     public Result<UserRegisterResponse> Register(UserRegisterRequest request);
     public Result<UserLoginResponse> Login(UserLoginRequest request);
-    public Result<UserLoginResponse> Refresh(string refreshToken);  
+    public Result<UserLoginResponse> Refresh(string refreshToken);
+    public Result<bool> Logout(string refreshToken);
 }

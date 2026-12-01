@@ -52,4 +52,18 @@ public class AuthController : ControllerBase
 
         return Ok(result.Value);
     }
+
+
+    [HttpPost("logout")]
+    public IActionResult Logout(UserLogoutRequest request)
+    {
+        var result = _authService.Logout(request.RefreshToken);
+
+        if (!result.IsSuccess)
+        {
+            return Unauthorized(result.Error);
+        }
+
+        return Ok();
+    }
 }
