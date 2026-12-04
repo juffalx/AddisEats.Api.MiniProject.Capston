@@ -7,7 +7,7 @@ using AddisEats.Api.MiniProject.Capston.Services.Test;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Reflection;
-using System.IO;
+using Microsoft.OpenApi;
 using AddisEats.Api.MiniProject.Capston.Services.AuthService;
 using Microsoft.AspNetCore.Identity;
 using AddisEats.Api.MiniProject.Capston.Models;
@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using AddisEats.Api.MiniProject.Capston.Services.MenuService;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -23,6 +24,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<TestScopedService>();
 builder.Services.AddScoped<AuditActionFilter>();
+builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
@@ -86,13 +88,29 @@ builder.Services.AddControllers()
     });
 
 
+
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new()
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Addis Eats API",
         Version = "v1",
         Description = "API for managing restaurants, menus, and customer orders."
+    });
+
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Paste your JWT token here (no need to type 'Bearer ')."
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";

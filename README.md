@@ -629,3 +629,20 @@ I configured a global `FallbackPolicy` in `Program.cs` using `AuthorizationPolic
 ### 3. Conclusion
 
 Adding `FallbackPolicy` eliminates accidental unprotected endpoints by enforcing authentication by default across the API while allowing public endpoints to opt out explicitly via `[AllowAnonymous]`.
+
+## Day 62 – Exercise 4: Role-Based Menu Creation Protection
+
+I added a menu creation endpoint at `POST /api/v1/menu/Create` restricted with `[Authorize(Roles = "Restaurant")]` and configured the Swagger Bearer `Authorize` lock button to test role-based access and authenticated endpoints such as `/api/v1/auth/logout`.
+
+### 1. Verification Results
+
+| Caller / Token State | Endpoint | Expected Status | Actual Status | Notes |
+| --- | --- | --- | --- | --- |
+| Missing or invalid token | `POST /api/v1/menu/Create` | 401 Unauthorized | 401 Unauthorized | Rejected before role check because the user is not authenticated. |
+| Valid `Courier` token | `POST /api/v1/menu/Create` | 403 Forbidden | 403 Forbidden | Token is valid, but the `Courier` role lacks permission to create menu items. |
+| Valid `Restaurant` token | `POST /api/v1/menu/Create` | 201 Created | 201 Created | Authorized via `Restaurant` role claim and created the menu item. |
+| Valid bearer token in Swagger lock | `POST /api/v1/auth/logout` | 200 / 204 | 200 / 204 | Authenticated request succeeded using the Swagger `Authorize` header. |
+
+### 2. Conclusion
+
+Restricting `POST /api/v1/menu/Create` with `[Authorize(Roles = "Restaurant")]` returns `403 Forbidden` for authenticated non-restaurant roles like `Courier`, avoiding a misleading `401 Unauthorized` response while keeping unauthenticated calls at `401`.
