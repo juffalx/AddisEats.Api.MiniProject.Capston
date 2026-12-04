@@ -665,3 +665,17 @@ I separated `OrderOwnerRequirement` and `OrderOwnerHandler` into dedicated files
 | Valid token of non-owner                                  | 403 Forbidden    | 403 Forbidden    | Order found, handler does not succeed, `Forbid()` returns `403`. |
 | Valid token of order owner (or matching restaurant owner) | 200 OK           | 200 OK           | `OrderOwnerHandler` calls `context.Succeed(requirement)`.        |
 | Non-existent order ID with valid token                    | 404 Not Found    | 404 Not Found    | Returns `NotFound()` after lookup check.                         |
+
+## Day 62 – Exercise 6: Authorization Audit & Day 62 Summary
+
+I completed an end-to-end audit across authentication, role authorization, fallback policy, Swagger Bearer authentication, and resource-based order ownership (`OrderOwnerHandler`).
+
+### 1. Security & Authorization Summary
+
+| Layer / Mechanism                                      | Responsibility                                                                                      | Status   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------- |
+| `FallbackPolicy`                                       | Requires an authenticated user by default unless `[AllowAnonymous]` is set                          | Verified |
+| Controller & Action `[Authorize]` / `[AllowAnonymous]` | Enforces login and exposes explicit public/auth routes                                              | Verified |
+| `[Authorize(Roles = "Restaurant")]`                    | Restricts `POST /api/v1/menu/Create` (`403` for non-restaurant roles, `401` when unauthenticated)   | Verified |
+| Swagger Bearer Security                                | Adds the `Authorize` lock modal for testing protected routes and logout                             | Verified |
+| `OrderOwnerRequirement` & `OrderOwnerHandler`          | Evaluates ownership via `IAuthorizationService` on `GET /api/v1/orders/{id}` (`403` for non-owners) | Verified |

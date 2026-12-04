@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using AddisEats.Api.MiniProject.Capston.Datas;
 using AddisEats.Api.MiniProject.Capston.Models;
 using Microsoft.AspNetCore.Authorization;
 
@@ -18,18 +17,8 @@ public class OrderOwnerHandler : AuthorizationHandler<OrderOwnerRequirement, Ord
             ?? context.User.FindFirstValue(ClaimTypes.MobilePhone)
             ?? context.User.FindFirstValue("phone");
 
-        var isOrderOwner =
-            !string.IsNullOrWhiteSpace(callerPhone)
-            && string.Equals(resource.CustomerPhone, callerPhone, StringComparison.OrdinalIgnoreCase);
-
-        var isRestaurantOwner =
-            context.User.IsInRole("Restaurant")
-            && !string.IsNullOrWhiteSpace(callerPhone)
-            && Seed.Restaurants.Any(r =>
-                r.Id == resource.RestaurantId
-                && string.Equals(r.OwnerPhone, callerPhone, StringComparison.OrdinalIgnoreCase));
-
-        if (isOrderOwner || isRestaurantOwner)
+        if (!string.IsNullOrWhiteSpace(callerPhone)
+            && string.Equals(resource.CustomerPhone, callerPhone, StringComparison.OrdinalIgnoreCase))
         {
             context.Succeed(requirement);
         }

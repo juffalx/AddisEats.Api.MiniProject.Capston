@@ -30,6 +30,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<IAuthorizationHandler, OrderOwnerHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, OrderRestaurantHandler>();
 
 // AddAuthentication() selects the authentication system.
 // AddJwtBearer() configures how that system handles Bearer tokens.
