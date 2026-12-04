@@ -575,3 +575,29 @@ I am comfortable exposing some claims, such as the user ID, issuer, audience, an
 The `role` claim is also important because it is used for authorization. Exposing it is not automatically a security vulnerability, provided the API validates the JWT signature and trusts only claims from a validated token.
 
 JWT payloads are encoded, not encrypted. Anyone holding the token can decode and read its claims. Therefore, sensitive information should not be included unnecessarily.
+
+## Day 62 – Exercise 1: Permission Matrix
+
+This table documents the intended access rules across AddisEats operations for anonymous callers and authenticated roles (`Customer`, `Restaurant`, and `Courier`).
+
+### 1. Permission Matrix
+
+| Operation / Endpoint                                                                                                              | Anonymous | Customer | Restaurant     | Courier       | Authorization Notes                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | --------- | -------- | -------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| Browse restaurants and menus (`GET /api/v1/restaurants`, `GET /api/v1/restaurants/{id}`, `GET /api/v1/restaurants/{id:int}/menu`) | Yes       | Yes      | Yes            | Yes           | Public read access (`[AllowAnonymous]`).                                                                       |
+| Place an order (`POST /api/v1/orders`)                                                                                            | No        | Yes      | No             | No            | Requires authenticated user with `Customer` role.                                                              |
+| Read an order (`GET /api/v1/orders/{id:int}`)                                                                                     | No        | Own only | Own restaurant | Assigned only | Resource check required: customer owns order, restaurant owns order's restaurant, or courier is assigned.      |
+| Cancel an order                                                                                                                   | No        | Own only | Own restaurant | No            | Resource check required; state/business rules apply (e.g., delivered orders).                                  |
+| Update order status                                                                                                               | No        | No       | Own restaurant | Assigned only | Resource check required for restaurant ownership or courier assignment.                                        |
+| Create or edit a menu item                                                                                                        | No        | No       | Own restaurant | No            | Requires `Restaurant` role (and policy/ownership checks as defined in later exercises).                        |
+| View payment detail                                                                                                               | No        | Own only | Own restaurant | No            | Resource check required; must never expose unauthorized records (`403` when authenticated without permission). |
+
+### 2. Important Notes
+
+- Role-based attributes check only role membership (`Customer`, `Restaurant`, `Courier`), not record ownership.
+- Cells marked **Own only**, **Own restaurant**, or **Assigned only** require resource-based authorization against the loaded entity rather than route/role attributes alone.
+- Unauthenticated requests (`missing`, `expired`, or `invalid` token) return `401 Unauthorized`, while authenticated requests lacking permission return `403 Forbidden`.
+
+### 3. Conclusion
+
+Documenting the permission matrix upfront establishes a clear access contract across roles and highlights where resource-level checks are required to prevent unauthorized cross-account access.
