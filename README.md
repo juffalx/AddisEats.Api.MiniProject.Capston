@@ -601,3 +601,31 @@ This table documents the intended access rules across AddisEats operations for a
 ### 3. Conclusion
 
 Documenting the permission matrix upfront establishes a clear access contract across roles and highlights where resource-level checks are required to prevent unauthorized cross-account access.
+
+## Day 62 – Exercise 3: Fallback Policy Audit
+
+I configured a global `FallbackPolicy` in `Program.cs` using `AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()` so that any endpoint without an explicit `[Authorize]` or `[AllowAnonymous]` attribute requires a valid authenticated token by default.
+
+### 1. Endpoint Audit Results
+
+| Method | Path                            | Previous Status (No Token) | Status After FallbackPolicy                      | Decision                                                | Action Taken                                                                                                       |
+| ------ | ------------------------------- | -------------------------- | ------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/v1/auth/register`         | 200 / 201                  | 401 Unauthorized (if missing `[AllowAnonymous]`) | Should remain public                                    | Added/confirmed `[AllowAnonymous]` so new users can register without a token.                                      |
+| POST   | `/api/v1/auth/login`            | 200 OK                     | 401 Unauthorized (if missing `[AllowAnonymous]`) | Should remain public                                    | Added/confirmed `[AllowAnonymous]` so users can authenticate and obtain tokens.                                    |
+| POST   | `/api/v1/auth/refresh`          | 200 OK                     | 401 Unauthorized                                 | Should remain public or validate refresh token directly | Added `[AllowAnonymous]` if access token is expired at refresh time (validated via refresh token in request body). |
+| POST   | `/api/v1/auth/logout`           | 200 / 204                  | 401 Unauthorized                                 | Correct (`401` required)                                | Kept protected; only an authenticated user should revoke their session.                                            |
+| GET    | `/api/v1/orders/{id}`           | 401 Unauthorized           | 401 Unauthorized                                 | Correct (`401` required)                                | Protected at controller level with `[Authorize]`.                                                                  |
+| POST   | `/api/v1/orders`                | 401 Unauthorized           | 401 Unauthorized                                 | Correct (`401` required)                                | Protected at controller level with `[Authorize]`.                                                                  |
+| GET    | `/api/v1/Restaurants`           | 200 OK                     | 200 OK                                           | Correct (public)                                        | Explicitly marked with `[AllowAnonymous]`.                                                                         |
+| GET    | `/api/v1/Restaurants/{id}`      | 200 OK                     | 200 OK                                           | Correct (public)                                        | Explicitly marked with `[AllowAnonymous]`.                                                                         |
+| GET    | `/api/v1/Restaurants/{id}/menu` | 200 OK                     | 200 OK                                           | Correct (public)                                        | Explicitly marked with `[AllowAnonymous]`.                                                                         |
+
+### 2. Key Observations
+
+- Any controller or endpoint without `[Authorize]` or `[AllowAnonymous]` automatically changed from publicly accessible to returning `401 Unauthorized` when called without a bearer token.
+- Authentication endpoints (`register` and `login`) must explicitly opt out with `[AllowAnonymous]` so unauthenticated clients can obtain initial tokens, while `refresh` also needs `[AllowAnonymous]` when called with an expired access token.
+- Public restaurant browsing routes remained accessible (`200 OK`) because `[AllowAnonymous]` takes precedence over `FallbackPolicy`.
+
+### 3. Conclusion
+
+Adding `FallbackPolicy` eliminates accidental unprotected endpoints by enforcing authentication by default across the API while allowing public endpoints to opt out explicitly via `[AllowAnonymous]`.

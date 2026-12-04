@@ -15,6 +15,7 @@ using AddisEats.Api.MiniProject.Capston.Configuration;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -58,6 +59,14 @@ builder.Services
             ClockSkew = TimeSpan.FromSeconds(30)  //ቼክ ሲያደርግ የተወሰነ ልዩነት ፍቀድ በዚ ጊዜ 30 ሰከንድ የዘገየ ይቀበላል 
         };
     });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
+
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
