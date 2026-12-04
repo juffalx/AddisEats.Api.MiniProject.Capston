@@ -18,8 +18,8 @@ public class MenuItemsController : ControllerBase
         _menuService = menuService;
     }
 
-    [Authorize(Roles = "Restaurant")]
-    [HttpPost]
+    [Authorize(Policy = "VerifiedRestaurant")]
+    [HttpPost("Create")]
     public IActionResult Create([FromBody] CreateMenuItemRequest request)
     {
         var created = _menuService.Create(request);

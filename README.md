@@ -679,3 +679,8 @@ I completed an end-to-end audit across authentication, role authorization, fallb
 | `[Authorize(Roles = "Restaurant")]`                    | Restricts `POST /api/v1/menu/Create` (`403` for non-restaurant roles, `401` when unauthenticated)   | Verified |
 | Swagger Bearer Security                                | Adds the `Authorize` lock modal for testing protected routes and logout                             | Verified |
 | `OrderOwnerRequirement` & `OrderOwnerHandler`          | Evaluates ownership via `IAuthorizationService` on `GET /api/v1/orders/{id}` (`403` for non-owners) | Verified |
+
+## Day 62 – Exercise 7: VerifiedRestaurant Policy (Role + Claim)
+
+- **Why not `[Authorize(Roles = ...)]`:** `[Authorize(Roles = ...)]` only checks role membership and cannot chain both a role requirement and a specific claim requirement into a single policy rule.
+- **Policy configuration:** Registered `"VerifiedRestaurant"` in `Program.cs` using `RequireRole("Restaurant")` and `RequireClaim(...)`, and applied `[Authorize(Policy = "VerifiedRestaurant")]` to the protected endpoint.

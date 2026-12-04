@@ -69,6 +69,11 @@ builder.Services
 
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("VerifiedRestaurant", policy =>
+{
+    policy.RequireRole("Restaurant");
+    policy.RequireClaim("verified", "true"); // adjust claim type/value if your token uses a different claim name, e.g., "is_verified"
+});
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
