@@ -1,8 +1,10 @@
 using AddisEats.Api.MiniProject.Capston.DTOs.Auth;
 using AddisEats.Api.MiniProject.Capston.Services.AuthService;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 
+[Authorize]
 [ApiController]
 [Route("api/v1/auth")]
 public class AuthController : ControllerBase
@@ -14,6 +16,7 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
+    [AllowAnonymous]
     [HttpPost("register")]
     public IActionResult Register(UserRegisterRequest request)
     {
@@ -27,6 +30,7 @@ public class AuthController : ControllerBase
         return StatusCode(201, result.Value);
     }
 
+    [AllowAnonymous]
     [HttpPost("login")]
     public IActionResult Login(UserLoginRequest request)
     {

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 /// <summary>
 /// Provides endpoints for retrieving and creating customer orders.
 /// </summary>
-
+[Authorize]
 [ApiController]
 [Route("api/v1/orders")]
 [Tags("Orders")]
@@ -28,7 +28,6 @@ public class OrdersController : ControllerBase
     /// <returns>The requested order.</returns>
     /// <response code="200">Returns the requested order.</response>
     /// <response code="404">The order was not found.</response>
-    [Authorize]
     [HttpGet("{id:int}", Name = "GetOrderById")]
     [ProducesResponseType(typeof(Order), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -49,7 +48,7 @@ public class OrdersController : ControllerBase
     /// <returns>The newly created order.</returns>
     /// <response code="201">The order was successfully created.</response>
     /// <response code="400">The order request was invalid or could not be processed.</response>
-    [Authorize]
+
     [HttpPost]
     [ProducesResponseType(typeof(Order), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

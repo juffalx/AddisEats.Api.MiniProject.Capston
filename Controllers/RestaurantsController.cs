@@ -2,8 +2,10 @@ using AddisEats.Api.MiniProject.Capston.DTOs;
 using AddisEats.Api.MiniProject.Capston.Mappers;
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Services.RestaurantService;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+[Authorize]
 [ApiController]
 [Route("api/v1/[Controller]")]
 [Tags("restaurant")]
@@ -16,7 +18,7 @@ public class RestaurantsController : ControllerBase
     {
         _restaurantService = restaurantService;
     }
-
+    [AllowAnonymous]
     // Get one restaurant
     [HttpGet("{id}")]
 
@@ -25,21 +27,23 @@ public class RestaurantsController : ControllerBase
         return Ok(_restaurantService.GetById(id).ToDTO());
     }
 
-//  area, page and limit. At limit=5
+    [AllowAnonymous]
+    //  area, page and limit. At limit=5
     [HttpGet]
     public ActionResult BySearch(
     [FromQuery] RestaurantQuery r)
     {
         var result = _restaurantService.Search(r);
 
-        if(result == null)
+        if (result == null)
         {
             return NotFound();
         }
 
         return Ok(result);
     }
-
+    
+    [AllowAnonymous]
     [HttpGet("{id:int}/menu")]
 
     public ActionResult GetById(int id, [FromQuery] string menu)
@@ -51,7 +55,7 @@ public class RestaurantsController : ControllerBase
             return NotFound();
         }
 
-        
+
 
         return Ok($"{foundRestaunrat.Name} and Menu is :-> {menu}");
     }
