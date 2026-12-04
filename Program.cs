@@ -17,6 +17,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using AddisEats.Api.MiniProject.Capston.Services.MenuService;
+using AddisEats.Api.MiniProject.Capston.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -28,6 +29,7 @@ builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
+builder.Services.AddScoped<IAuthorizationHandler, OrderOwnerHandler>();
 
 // AddAuthentication() selects the authentication system.
 // AddJwtBearer() configures how that system handles Bearer tokens.
@@ -42,6 +44,8 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+
+
         var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()!;
 
         options.TokenValidationParameters = new TokenValidationParameters
@@ -67,6 +71,9 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
+
+    options.AddPolicy("OrderOwnerPolicy", policy =>
+        policy.Requirements.Add(new OrderOwnerRequirement()));
 });
 
 builder.Services.AddControllers()
@@ -91,6 +98,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddSwaggerGen(options =>
 {
+
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Addis Eats API",

@@ -636,13 +636,32 @@ I added a menu creation endpoint at `POST /api/v1/menu/Create` restricted with `
 
 ### 1. Verification Results
 
-| Caller / Token State | Endpoint | Expected Status | Actual Status | Notes |
-| --- | --- | --- | --- | --- |
-| Missing or invalid token | `POST /api/v1/menu/Create` | 401 Unauthorized | 401 Unauthorized | Rejected before role check because the user is not authenticated. |
-| Valid `Courier` token | `POST /api/v1/menu/Create` | 403 Forbidden | 403 Forbidden | Token is valid, but the `Courier` role lacks permission to create menu items. |
-| Valid `Restaurant` token | `POST /api/v1/menu/Create` | 201 Created | 201 Created | Authorized via `Restaurant` role claim and created the menu item. |
-| Valid bearer token in Swagger lock | `POST /api/v1/auth/logout` | 200 / 204 | 200 / 204 | Authenticated request succeeded using the Swagger `Authorize` header. |
+| Caller / Token State               | Endpoint                   | Expected Status  | Actual Status    | Notes                                                                         |
+| ---------------------------------- | -------------------------- | ---------------- | ---------------- | ----------------------------------------------------------------------------- |
+| Missing or invalid token           | `POST /api/v1/menu/Create` | 401 Unauthorized | 401 Unauthorized | Rejected before role check because the user is not authenticated.             |
+| Valid `Courier` token              | `POST /api/v1/menu/Create` | 403 Forbidden    | 403 Forbidden    | Token is valid, but the `Courier` role lacks permission to create menu items. |
+| Valid `Restaurant` token           | `POST /api/v1/menu/Create` | 201 Created      | 201 Created      | Authorized via `Restaurant` role claim and created the menu item.             |
+| Valid bearer token in Swagger lock | `POST /api/v1/auth/logout` | 200 / 204        | 200 / 204        | Authenticated request succeeded using the Swagger `Authorize` header.         |
 
 ### 2. Conclusion
 
 Restricting `POST /api/v1/menu/Create` with `[Authorize(Roles = "Restaurant")]` returns `403 Forbidden` for authenticated non-restaurant roles like `Courier`, avoiding a misleading `401 Unauthorized` response while keeping unauthenticated calls at `401`.
+
+## Day 62 – Exercise 5: Resource-Based Order Ownership Authorization
+
+I separated `OrderOwnerRequirement` and `OrderOwnerHandler` into dedicated files, registered `"OrderOwnerPolicy"` in `Program.cs`, and injected `IAuthorizationService` into `OrdersController.GetOrderById` using the **Load -> Authorize -> Act** pattern.
+
+### 1. Flow (`GET /api/v1/orders/{id}`)
+
+1. **Load:** Look up the order via `IOrderService.GetByID(id)` and return `404 Not Found` if missing.
+2. **Authorize:** Call `_authorizationService.AuthorizeAsync(User, order, "OrderOwnerPolicy")` so `OrderOwnerHandler` checks ownership against the loaded `Order`.
+3. **Act:** Return `403 Forbidden` (`Forbid()`) if `!authResult.Succeeded`, or `200 OK` with the order if allowed.
+
+### 2. Verification Results
+
+| Caller / Order Match                                      | Expected Status  | Actual Status    | Notes                                                            |
+| --------------------------------------------------------- | ---------------- | ---------------- | ---------------------------------------------------------------- |
+| Missing token                                             | 401 Unauthorized | 401 Unauthorized | Rejected before controller action.                               |
+| Valid token of non-owner                                  | 403 Forbidden    | 403 Forbidden    | Order found, handler does not succeed, `Forbid()` returns `403`. |
+| Valid token of order owner (or matching restaurant owner) | 200 OK           | 200 OK           | `OrderOwnerHandler` calls `context.Succeed(requirement)`.        |
+| Non-existent order ID with valid token                    | 404 Not Found    | 404 Not Found    | Returns `NotFound()` after lookup check.                         |
