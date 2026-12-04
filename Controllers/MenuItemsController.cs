@@ -20,6 +20,10 @@ public class MenuItemsController : ControllerBase
 
     [Authorize(Policy = "VerifiedRestaurant")]
     [HttpPost("Create")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public IActionResult Create([FromBody] CreateMenuItemRequest request)
     {
         var created = _menuService.Create(request);

@@ -684,3 +684,8 @@ I completed an end-to-end audit across authentication, role authorization, fallb
 
 - **Why not `[Authorize(Roles = ...)]`:** `[Authorize(Roles = ...)]` only checks role membership and cannot chain both a role requirement and a specific claim requirement into a single policy rule.
 - **Policy configuration:** Registered `"VerifiedRestaurant"` in `Program.cs` using `RequireRole("Restaurant")` and `RequireClaim(...)`, and applied `[Authorize(Policy = "VerifiedRestaurant")]` to the protected endpoint.
+
+## Day 62 – Exercise 8: Document 401 and 403 Responses in Swagger
+
+- Added `[ProducesResponseType(StatusCodes.Status401Unauthorized)]` and `[ProducesResponseType(StatusCodes.Status403Forbidden)]` to affected endpoints.
+- Verified in Swagger UI that `401` and `403` responses are visible on protected and restricted actions.
