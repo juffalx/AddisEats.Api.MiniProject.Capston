@@ -22,7 +22,6 @@ If Customer B changes the request URL to access Customer A's order, the API must
 
 The API must not allow clients to control sensitive fields such as `totalEtb` and `customerId`. The server calculates the order amount and identifies the customer from the authenticated user's claims. Request DTOs should expose only permitted client inputs to prevent mass assignment.
 
-
 ### 5. What if I send far too much?
 
 The API should protect itself using pagination limits, a 2 MB request body limit, and rate limiting. These controls prevent clients from requesting excessive data, sending oversized payloads, or overwhelming the server with too many requests.
@@ -30,3 +29,13 @@ The API should protect itself using pagination limits, a 2 MB request body limit
 ### 6. What does the error tell me?
 
 The API should return safe, generic error messages without exposing sensitive information. It must not reveal database table names, stack traces, internal implementation details, personal information, unique identifiers, or secrets. Login errors should not reveal whether an account exists.
+
+### Exercise 2 — Register role injection
+
+**Test:** Sent `"Role": "Restaurant"` in the registration request body.
+
+**Result:** The API returned `201 Created`, but the response contained `"role": "Customer"`.
+
+**Conclusion:** The API ignored the client-supplied role and assigned the default `Customer` role. The client cannot choose its own privileged role through registration.
+
+**Implementation:** The `User.Role` property defaults to `UserRole.Customer`. The registration method does not assign the role from the client request.
