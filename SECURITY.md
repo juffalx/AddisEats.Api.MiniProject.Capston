@@ -57,3 +57,22 @@ Conclusion: The CreateOrderRequest DTO does not expose a CustomerId property. Ho
 Additional security finding: Inspection of OrderService.Add() revealed that CustomerPhone is assigned directly from req.CustomerPhone. The OrderOwnerHandler also checks ownership using phone numbers. This means the current implementation does not securely derive customer identity from the authenticated user.
 
 Required improvement: Assign customer identity using the authenticated user's ID from the validated JWT, and retrieve the customer's p
+
+### Exercise 7 — Move JWT signing key to User Secrets
+
+**Problem:** The JWT signing key was stored in `appsettings.Development.json`, which is part of the project repository.
+
+**Implementation:**
+
+- Used .NET User Secrets to store the key outside the project directory.
+- Stored it under the configuration key `Jwt:SecretKey`.
+- Removed `SecretKey` from `appsettings.Development.json`.
+- Kept the existing `JwtOptions` configuration binding unchanged.
+
+**Verification:**
+
+- Confirmed the signing key exists in User Secrets.
+- Confirmed the application starts successfully.
+- Confirmed `appsettings.json` and `appsettings.Development.json` contain no JWT signing key.
+
+**Security note:** User Secrets are for development only. Production should use environment variables or a managed secrets vault.
