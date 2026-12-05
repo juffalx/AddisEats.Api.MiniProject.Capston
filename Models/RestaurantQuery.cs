@@ -1,12 +1,13 @@
-namespace AddisEats.Api.MiniProject.Capston.Models;
+using System.ComponentModel.DataAnnotations;
 
-// Create a RestaurantQuery class with Area, MaxFeeEtb, Page and Limit, bind it with
-// [FromQuery], and pass it to the service unchanged.
+namespace AddisEats.Api.MiniProject.Capston.Models;
 
 public class RestaurantQuery
 {
-    public List<string>  Area{get; set;} = new();
-        public decimal MaxFeeEtb{get; set;}
-    public int Page{get; set;}
-    public int Limit{get; set;}
+    [MaxLength(20)]
+    public List<string> Area { get; set; } = new();
+
+    public decimal MaxFeeEtb { get; set; }
+    public int Page { get; set; }
+    public int Limit { get; set; }
 }

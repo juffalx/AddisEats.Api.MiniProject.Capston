@@ -142,6 +142,13 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 2 * 1024 * 1024;
+});
+
+
 var app = builder.Build();
 
 app.Map("/admin", adminApp =>
