@@ -3,7 +3,9 @@ using AddisEats.Api.MiniProject.Capston.Services.AuthService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
+[EnableRateLimiting("auth")]
 [Authorize]
 [ApiController]
 [Route("api/v1/auth")]

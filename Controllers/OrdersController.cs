@@ -6,6 +6,7 @@ using AddisEats.Api.MiniProject.Capston.Services.OrderService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 /// <summary>
 /// Provides endpoints for retrieving and creating customer orders.
@@ -49,6 +50,7 @@ public class OrdersController : ControllerBase
     }
 
     [Authorize(Roles = "Customer")]
+    [EnableRateLimiting("orders")]
     [HttpPost]
     [ProducesResponseType(typeof(Order), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

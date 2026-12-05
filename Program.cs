@@ -18,6 +18,10 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using AddisEats.Api.MiniProject.Capston.Services.MenuService;
 using AddisEats.Api.MiniProject.Capston.Authorization;
+using System.Threading.RateLimiting;
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -148,7 +152,48 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Limits.MaxRequestBodySize = 2 * 1024 * 1024;
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
+    options.AddFixedWindowLimiter("auth", limiter =>
+    {
+        limiter.PermitLimit = 5;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueLimit = 0;
+    });
+
+    options.AddPolicy("orders", context =>
+    {
+        var userId =
+            context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? context.User.FindFirstValue("sub")
+            ?? context.Connection.RemoteIpAddress?.ToString()
+            ?? "unknown";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            userId,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+    });
+
+    options.OnRejected = (context, cancellationToken) =>
+    {
+        if (context.Lease.TryGetMetadata(
+            MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter =
+                Math.Ceiling(retryAfter.TotalSeconds)
+                    .ToString(CultureInfo.InvariantCulture);
+        }
+
+        return ValueTask.CompletedTask;
+    };
+});
 var app = builder.Build();
 
 app.Map("/admin", adminApp =>
@@ -172,6 +217,7 @@ app.UseMiddleware<ExceptionMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
 app.UseMiddleware<RequestTimingMiddleware>();
+app.UseRouting();
 
 app.UseCors("frontend");
 
@@ -181,8 +227,9 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 
-app.UseAuthorization();
+app.UseRateLimiter();
 
+app.UseAuthorization();
 
 app.MapControllers();
 
