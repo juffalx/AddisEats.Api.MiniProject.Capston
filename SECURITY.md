@@ -39,3 +39,21 @@ The API should return safe, generic error messages without exposing sensitive in
 **Conclusion:** The API ignored the client-supplied role and assigned the default `Customer` role. The client cannot choose its own privileged role through registration.
 
 **Implementation:** The `User.Role` property defaults to `UserRole.Customer`. The registration method does not assign the role from the client request.
+
+Exercise 3 — Order field injection
+
+Test 1: Sent "totalEtb": 1 in the order request body.
+
+Result: The API successfully created the order and returned "totalAmount": 300.
+
+Conclusion: The submitted amount did not control the order total. The server calculated the amount using the menu item's price and the requested quantity.
+
+Test 2: Sent "customerId": 999 in the order request body.
+
+Result: The API successfully created the order. The response did not contain customerId.
+
+Conclusion: The CreateOrderRequest DTO does not expose a CustomerId property. However, the response alone does not prove how customer ownership is assigned internally.
+
+Additional security finding: Inspection of OrderService.Add() revealed that CustomerPhone is assigned directly from req.CustomerPhone. The OrderOwnerHandler also checks ownership using phone numbers. This means the current implementation does not securely derive customer identity from the authenticated user.
+
+Required improvement: Assign customer identity using the authenticated user's ID from the validated JWT, and retrieve the customer's p

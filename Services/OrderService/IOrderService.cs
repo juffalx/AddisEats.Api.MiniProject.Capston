@@ -7,5 +7,5 @@ namespace AddisEats.Api.MiniProject.Capston.Services.OrderService;
 public interface IOrderService
 {
     Order? GetByID(int id);
-    Result<Order> Add(CreateOrderRequest item);
+    Result<Order> Add(CreateOrderRequest item, User customer);
 }

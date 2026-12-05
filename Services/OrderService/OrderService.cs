@@ -1,7 +1,10 @@
+
 using AddisEats.Api.MiniProject.Capston.DTOs;
 using AddisEats.Api.MiniProject.Capston.Datas;
+using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Results;
 using System.Linq;
+
 namespace AddisEats.Api.MiniProject.Capston.Services.OrderService;
 
 public class OrderService : IOrderService
@@ -19,7 +22,8 @@ public class OrderService : IOrderService
         _logger = logger;
         _httpContextAccessor = httpContextAccessor;
     }
-    public Result<Order> Add(CreateOrderRequest req)
+
+    public Result<Order> Add(CreateOrderRequest req, User customer)
     {
         if (req.Qty <= 0)
             return Result<Order>.Failure(new Error
@@ -53,34 +57,33 @@ public class OrderService : IOrderService
         var result = new Order()
         {
             Id = NextId++,
-            CustomerPhone = req.CustomerPhone,
+            CustomerId = customer.Id,
+            CustomerPhone = customer.PhoneNumber,
             RestaurantId = restaurant.Id,
             MenuItemId = menuItem.Id,
             Area = req.Area,
             Qty = req.Qty,
-            TotalAmount = total // should be calculated in order service, not in controller or DTO.
+            TotalAmount = total
         };
 
         _Orders.Add(result);
+
         var correlationId = _httpContextAccessor.HttpContext?.TraceIdentifier;
 
         _logger.LogInformation(
-      "Order {OrderId} placed at Restaurant {RestaurantId}, Quantity: {Qty}, Total: {TotalAmount} ETB, CoreletionId : {correlationId},",
-     result.Id,
-     result.RestaurantId,
-     result.Qty,
-     result.TotalAmount,
-     correlationId
- );
+            "Order {OrderId} placed at Restaurant {RestaurantId}, Quantity: {Qty}, Total: {TotalAmount} ETB, CoreletionId: {correlationId}",
+            result.Id,
+            result.RestaurantId,
+            result.Qty,
+            result.TotalAmount,
+            correlationId
+        );
 
         return Result<Order>.Success(result);
     }
-
 
     public Order? GetByID(int id)
     {
         return _Orders.FirstOrDefault(o => o.Id == id);
     }
-
 }
-

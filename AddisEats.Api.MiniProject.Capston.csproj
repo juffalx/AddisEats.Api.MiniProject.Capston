@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,6 +8,7 @@
     <!-- Generate ጥቅሙ bulid ሲያደርግ xml docmentation file create ያደርግልናል -->
     <NoWarn>$(NoWarn);1591</NoWarn>
     <!-- noWarn ሚለው ደግሞ xml የሌላቸውን error እንዳያመጣብን ያደርጋል -->
+    <UserSecretsId>005e4b5d-82d2-4c39-9948-bb8d36a16dd5</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,8 +1,11 @@
+
 using AddisEats.Api.MiniProject.Capston.DTOs;
 using AddisEats.Api.MiniProject.Capston.Models;
+using AddisEats.Api.MiniProject.Capston.Datas;
 using AddisEats.Api.MiniProject.Capston.Services.OrderService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 /// <summary>
 /// Provides endpoints for retrieving and creating customer orders.
@@ -24,15 +27,6 @@ public class OrdersController : ControllerBase
         _authorizationService = authorizationService;
     }
 
-    /// <summary>
-    /// Retrieves an order using its unique identifier.
-    /// </summary>
-    /// <param name="id">The unique identifier of the order.</param>
-    /// <returns>The requested order.</returns>
-    /// <response code="200">Returns the requested order.</response>
-    /// <response code="401">The caller is not authenticated.</response>
-    /// <response code="403">The caller is not authorized to view this order.</response>
-    /// <response code="404">The order was not found.</response>
     [HttpGet("{id:int}", Name = "GetOrderById")]
     [ProducesResponseType(typeof(Order), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -45,27 +39,38 @@ public class OrdersController : ControllerBase
         if (order is null)
             return NotFound();
 
-        var authResult = await _authorizationService.AuthorizeAsync(User, order, "OrderOwnerPolicy");
+        var authResult = await _authorizationService.AuthorizeAsync(
+            User, order, "OrderOwnerPolicy");
+
         if (!authResult.Succeeded)
             return Forbid();
 
         return Ok(order);
     }
 
-    /// <summary>
-    /// Creates a new customer order.
-    /// </summary>
-    /// <param name="req">The order information submitted by the customer.</param>
-    /// <returns>The newly created order.</returns>
-    /// <response code="201">The order was successfully created.</response>
-    /// <response code="400">The order request was invalid or could not be processed.</response>
+    [Authorize(Roles = "Customer")]
     [HttpPost]
     [ProducesResponseType(typeof(Order), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public IActionResult CreateOrder(CreateOrderRequest req)
     {
-        var result = _OrderService.Add(req);
+        // Get the authenticated user's ID from the JWT
+        var userIdValue =
+            User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub");
+        if (!int.TryParse(userIdValue, out var customerId))
+            return Unauthorized();
+
+        // Find the authenticated customer in our user store
+        var customer = Seed._User.FirstOrDefault(u => u.Id == customerId);
+
+        if (customer is null || customer.Role != UserRole.Customer)
+            return Forbid();
+
+        // Pass the verified customer to the service
+        var result = _OrderService.Add(req, customer);
 
         if (result.IsSuccess)
         {

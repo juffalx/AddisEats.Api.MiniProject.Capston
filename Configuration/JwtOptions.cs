@@ -8,5 +8,5 @@ public class JwtOptions
 
     public string Audience { get; set; } = string.Empty;
 
-    public int AccessTokenExpirationMinutes = 15;
+    public int AccessTokenExpirationMinutes { get; set; } = 15;
 }
