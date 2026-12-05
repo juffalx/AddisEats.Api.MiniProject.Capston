@@ -168,6 +168,8 @@ app.UseMiddleware<RequestTimingMiddleware>();
 
 app.UseCors("frontend");
 
+app.UseSecurityHeaders();
+
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
