@@ -1,0 +1,32 @@
+### 1. What can I reach without a token?
+
+The following endpoints are intentionally public:
+
+- `RestaurantsController.GetOne`
+- `RestaurantsController.BySearch`
+- `RestaurantsController.GetById`
+- `AuthController.Register`
+- `AuthController.Login`
+
+All other endpoints require authentication unless explicitly marked anonymous.
+
+### 2. What can I reach with the wrong token?
+
+A user authenticated with the Courier role cannot access endpoints restricted to Restaurant users. The API returns 403 Forbidden because the user's identity is valid, but the required permission is missing.
+
+### 3. What if I change the ID?
+
+If Customer B changes the request URL to access Customer A's order, the API must reject the request. It must verify that the authenticated customer owns the requested order before returning it. This prevents Broken Object Level Authorization (BOLA).
+
+### 4. What if I send extra fields?
+
+The API must not allow clients to control sensitive fields such as `totalEtb` and `customerId`. The server calculates the order amount and identifies the customer from the authenticated user's claims. Request DTOs should expose only permitted client inputs to prevent mass assignment.
+
+
+### 5. What if I send far too much?
+
+The API should protect itself using pagination limits, a 2 MB request body limit, and rate limiting. These controls prevent clients from requesting excessive data, sending oversized payloads, or overwhelming the server with too many requests.
+
+### 6. What does the error tell me?
+
+The API should return safe, generic error messages without exposing sensitive information. It must not reveal database table names, stack traces, internal implementation details, personal information, unique identifiers, or secrets. Login errors should not reveal whether an account exists.
