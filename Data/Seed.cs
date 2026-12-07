@@ -1,11 +1,21 @@
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace AddisEats.Api.MiniProject.Capston.Datas;
 
 public static class Seed
 {
 
+    static Seed()
+    {
+        var restaurantUser = _User.First(u => u.Id == 2);
+
+        var hasher = new PasswordHasher<User>();
+
+        restaurantUser.PasswordHash =
+            hasher.HashPassword(restaurantUser, "123");
+    }
     public static List<Restaurant> Restaurants = new List<Restaurant>
 {
     // Bole — 5 restaurants
@@ -16,7 +26,7 @@ public static class Seed
         Area = "Bole",
         DeliveryFeeEtb = 150m,
         IsActive = true,
-        OwnerPhone = "0911001001",
+        OwnerPhone = "0910101010",
         CommissionRate = 0.10m
     },
     new()
@@ -26,7 +36,7 @@ public static class Seed
         Area = "Bole",
         DeliveryFeeEtb = 180m,
         IsActive = true,
-        OwnerPhone = "0911001002",
+        OwnerPhone = "0910111213",
         CommissionRate = 0.12m
     },
     new()
@@ -140,21 +150,21 @@ public static class Seed
 
     public static List<MenuItem> _MenuItems = new List<MenuItem>()
     {
-        new MenuItem(){Id=1,Name="FIRFIR", Category="Main", Price=150},
-        new MenuItem(){Id=2,Name="Chechebsa", Category="Fast", Price=180},
-        new MenuItem(){Id=3,Name="Genfo", Category="Slow", Price=120},
-        new MenuItem(){Id=4,Name="Dulet", Category="Main", Price=250},
-        new MenuItem(){Id=5,Name="Gomen", Category="Fast", Price=160},
-        new MenuItem(){Id=6,Name="Misir", Category="Slow", Price=140},
-        new MenuItem(){Id=7,Name="Beyaynet", Category="Main", Price=220},
-        new MenuItem(){Id=8,Name="Enkulal", Category="Fast", Price=130},
-        new MenuItem(){Id=9,Name="Ful", Category="Slow", Price=170},
-        new MenuItem(){Id=10,Name="Kikil", Category="Main", Price=280},
-        new MenuItem(){Id=11,Name="Azifa", Category="Fast", Price=110},
-        new MenuItem(){Id=12,Name="Shinbra", Category="Slow", Price=190},
-        new MenuItem(){Id=13,Name="Quanta Firfir", Category="Main", Price=320},
-        new MenuItem(){Id=14,Name="Bula", Category="Fast", Price=200},
-        new MenuItem(){Id=15,Name="Kurt", Category="Slow", Price=350},
+        new MenuItem(){Id=1,Name="FIRFIR", Category="Main", Price=150,RestaurantId=1},
+        new MenuItem(){Id=2,Name="Chechebsa", Category="Fast", Price=180,RestaurantId=2},
+        new MenuItem(){Id=3,Name="Genfo", Category="Slow", Price=120,RestaurantId=3},
+        new MenuItem(){Id=4,Name="Dulet", Category="Main", Price=250,RestaurantId=1},
+        new MenuItem(){Id=5,Name="Gomen", Category="Fast", Price=160,RestaurantId=2},
+        new MenuItem(){Id=6,Name="Misir", Category="Slow", Price=140,RestaurantId=4},
+        new MenuItem(){Id=7,Name="Beyaynet", Category="Main", Price=220,RestaurantId=5},
+        new MenuItem(){Id=8,Name="Enkulal", Category="Fast", Price=130,RestaurantId=6},
+        new MenuItem(){Id=9,Name="Ful", Category="Slow", Price=170,RestaurantId=7},
+        new MenuItem(){Id=10,Name="Kikil", Category="Main", Price=280,RestaurantId=2},
+        new MenuItem(){Id=11,Name="Azifa", Category="Fast", Price=110,RestaurantId=1},
+        new MenuItem(){Id=12,Name="Shinbra", Category="Slow", Price=190,RestaurantId=2},
+        new MenuItem(){Id=13,Name="Quanta Firfir", Category="Main", Price=320,RestaurantId=1},
+        new MenuItem(){Id=14,Name="Bula", Category="Fast", Price=200,RestaurantId=8},
+        new MenuItem(){Id=15,Name="Kurt", Category="Slow", Price=350,RestaurantId=7},
 
 
     };

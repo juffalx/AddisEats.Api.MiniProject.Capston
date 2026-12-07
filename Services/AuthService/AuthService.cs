@@ -204,7 +204,6 @@ public class AuthService : IAuthService
         user.Role
         );
 
-        // Console.WriteLine($"RefreshToken is => {Seed._RefreshTokens[0].Token}");
         return Result<UserLoginResponse>.Success(userResponse);
     }
 

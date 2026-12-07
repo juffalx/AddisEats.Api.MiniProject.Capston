@@ -36,7 +36,9 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<IAuthorizationHandler, OrderOwnerHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, OrderRestaurantHandler>();
+builder.Services.AddScoped<IAuthorizationHandler, MenuItemOwnerHandler>();
 builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
+
 
 // AddAuthentication() selects the authentication system.
 // AddJwtBearer() configures how that system handles Bearer tokens.
@@ -86,6 +88,9 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("OrderOwnerPolicy", policy =>
         policy.Requirements.Add(new OrderOwnerRequirement()));
+
+    options.AddPolicy("MenuItemOwnerPolicy", policy =>
+policy.Requirements.Add(new MenuItemOwnerRequirement()));
 });
 
 builder.Services.AddControllers()

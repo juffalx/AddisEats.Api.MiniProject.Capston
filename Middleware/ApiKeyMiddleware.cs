@@ -6,7 +6,7 @@ public class ApiKeyMiddleware
 {
     private readonly ILogger<ApiKeyMiddleware> _logger;
     private readonly RequestDelegate _next;
-    private  TestScopedService _testService;
+    private TestScopedService? _testService;
 
 
     public ApiKeyMiddleware(
