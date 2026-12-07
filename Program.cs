@@ -22,6 +22,7 @@ using System.Threading.RateLimiting;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
+using AddisEats.Api.MiniProject.Capston.Services.FileStorage;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -35,6 +36,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<IAuthorizationHandler, OrderOwnerHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, OrderRestaurantHandler>();
+builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
 
 // AddAuthentication() selects the authentication system.
 // AddJwtBearer() configures how that system handles Bearer tokens.
