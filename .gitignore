@@ -9,6 +9,9 @@
 #Api-uploads-file
 uploads/
 
+#outbox folder in day 65
+outbox/
+
 # User-specific files
 *.rsuser
 *.suo
