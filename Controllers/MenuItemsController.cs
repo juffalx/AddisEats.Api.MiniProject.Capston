@@ -26,9 +26,9 @@ public class MenuItemsController : ControllerBase
 
     private static readonly Dictionary<string, byte[][]> Signatures = new()
     {
-        [".jpg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
+        [".jpg"]  = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
         [".jpeg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
-        [".png"] = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
+        [".png"]  = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
         [".webp"] = new[] { new byte[] { 0x52, 0x49, 0x46, 0x46 } }
     };
 
@@ -118,9 +118,9 @@ public class MenuItemsController : ControllerBase
         if (!validSignature)
             return BadRequest(new { code = "INVALID_FILE_SIGNATURE", message = "File contents do not match a valid image signature." });
 
-        // 5. Create a storage filename.
-        var storedName =
-            $"{menuItem.Id}-{Path.GetFileName(photo.FileName)}";
+        // 5. Generate a GUID storage filename and keep original filename for display.
+        var originalFileName = Path.GetFileName(photo.FileName);
+        var storedName = $"{Guid.NewGuid():N}{ext}";
 
         // 6. Save the photo using Exercise 1's file-storage service.
         var savedName = await _fileStorage.SaveAsync(
@@ -128,13 +128,57 @@ public class MenuItemsController : ControllerBase
             storedName,
             HttpContext.RequestAborted);
 
-        // 7. Return 201 Created.
+        // If MenuItem has photo properties (e.g., PhotoStoredName / PhotoOriginalName), assign them here:
+        // menuItem.PhotoStoredName = savedName;
+        // menuItem.PhotoOriginalName = originalFileName;
+
+        // 7. Return 201 Created with Location header pointing to the read endpoint.
+        var locationUrl = Url.Action(
+            nameof(GetMenuItemPhoto),
+            values: new { id = menuItem.Id })
+            ?? $"/api/v1/menu-items/{menuItem.Id}/photo";
+
+        Response.Headers.Location = locationUrl;
+
         return StatusCode(
             StatusCodes.Status201Created,
             new
             {
                 menuItemId = menuItem.Id,
-                storedName = savedName
+                storedName = savedName,
+                originalFileName
             });
+    }
+
+    [AllowAnonymous]
+    [HttpGet("/api/v1/menu-items/{id:int}/photo")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMenuItemPhoto(int id)
+    {
+        MenuItem? menuItem = Seed._MenuItems
+            .FirstOrDefault(item => item.Id == id);
+
+        if (menuItem is null)
+            return NotFound();
+
+        // Wire to your MenuItem's stored photo property when added (e.g., menuItem.PhotoStoredName)
+        string? storedName = null;
+        if (string.IsNullOrWhiteSpace(storedName))
+            return NotFound();
+
+        var stream = await _fileStorage.OpenAsync(storedName, HttpContext.RequestAborted);
+        if (stream is null)
+            return NotFound();
+
+        var ext = Path.GetExtension(storedName).ToLowerInvariant();
+        var contentType = ext switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+
+        return File(stream, contentType);
     }
 }
