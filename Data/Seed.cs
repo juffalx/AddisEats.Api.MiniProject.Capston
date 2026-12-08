@@ -9,12 +9,15 @@ public static class Seed
 
     static Seed()
     {
-        var restaurantUser = _User.First(u => u.Id == 2);
-
         var hasher = new PasswordHasher<User>();
 
+        var restaurantUser = _User.First(u => u.Id == 2);
         restaurantUser.PasswordHash =
             hasher.HashPassword(restaurantUser, "123");
+
+        var customerUser = _User.First(u => u.Id == 1);
+        customerUser.PasswordHash =
+            hasher.HashPassword(customerUser, "123");
     }
     public static List<Restaurant> Restaurants = new List<Restaurant>
 {
@@ -171,26 +174,32 @@ public static class Seed
 
     public static List<User> _User = new List<User>()
 {
-    new User()
+       new User()
     {
         Id = 1,
         Role = UserRole.Customer,
         PhoneNumber = "0911121314",
-        PasswordHash = ""
+        PasswordHash = "",
+        Name = "Almaz <script>alert(1)</script> Bekele",
+        Email = "almaz@example.com"
     },
     new User()
     {
         Id = 2,
         Role = UserRole.Restaurant,
         PhoneNumber = "0910111213",
-        PasswordHash = ""
+        PasswordHash = "",
+        Name = "Nati <script>alert(2)</script> Bekele",
+        Email = "nati@example.com"
     },
     new User()
     {
         Id = 3,
         Role = UserRole.Courier,
         PhoneNumber = "0710203040",
-        PasswordHash = ""
+        PasswordHash = "",
+        Name = "Mame <script>alert(3)</script> Bekele",
+        Email = "mme@example.com"
     }
 };
 
