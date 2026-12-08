@@ -1,0 +1,5 @@
+Dear {{CustomerName}},
+
+Your order {{OrderRef}} is confirmed.
+Total: {{TotalEtb}}
+Placed: {{PlacedAt}}
