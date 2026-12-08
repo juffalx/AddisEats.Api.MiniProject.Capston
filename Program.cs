@@ -23,6 +23,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
 using AddisEats.Api.MiniProject.Capston.Services.FileStorage;
+using AddisEats.Api.MiniProject.Capston.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -38,7 +39,18 @@ builder.Services.AddScoped<IAuthorizationHandler, OrderOwnerHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, OrderRestaurantHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, MenuItemOwnerHandler>();
 builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
+builder.Services.AddScoped<FileEmailSender>();
+builder.Services.AddScoped<IEmailSender>(sp =>
+{
+    IEmailSender inner = sp.GetRequiredService<FileEmailSender>();
 
+    if (sp.GetRequiredService<IConfiguration>().GetValue<bool>("Notifications:SimulateTimeouts"))
+    {
+        inner = new FlakyEmailSender(inner, 2);
+    }
+
+    return new RetryingEmailSender(inner, sp.GetRequiredService<ILogger<RetryingEmailSender>>());
+});builder.Services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
 
 // AddAuthentication() selects the authentication system.
 // AddJwtBearer() configures how that system handles Bearer tokens.
