@@ -1,0 +1,30 @@
+From: Addis Eats <orders@example.com>
+To: almaz@example.com
+Subject: Your Addis Eats order is confirmed
+Message-Id: <fb624a2c302b42719f930bf405952c61@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="boundary-fb624a2c302b42719f930bf405952c61"
+
+--boundary-fb624a2c302b42719f930bf405952c61
+Content-Type: text/plain; charset=utf-8
+
+Dear Almaz alert(1) Bekele,
+
+Your order AE-2026-0001 is confirmed.
+Total: 2,100.00 ETB
+Placed: 01:44, 9 December 2026
+--boundary-fb624a2c302b42719f930bf405952c61
+Content-Type: text/html; charset=utf-8
+
+<table width="100%" cellpadding="0" cellspacing="0">
+  <tr>
+    <td style="font-family: Arial, sans-serif; font-size: 14px">
+      <p>Dear Almaz &lt;script&gt;alert(1)&lt;/script&gt; Bekele,</p>
+      <p>Your order AE-2026-0001 is confirmed.</p>
+      <p>Total: 2,100.00 ETB</p>
+      <p>Placed: 01:44, 9 December 2026</p>
+    </td>
+  </tr>
+</table>
+
+--boundary-fb624a2c302b42719f930bf405952c61--
