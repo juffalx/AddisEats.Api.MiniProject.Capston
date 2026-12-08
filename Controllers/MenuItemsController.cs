@@ -26,9 +26,9 @@ public class MenuItemsController : ControllerBase
 
     private static readonly Dictionary<string, byte[][]> Signatures = new()
     {
-        [".jpg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
+        [".jpg"]  = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
         [".jpeg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
-        [".png"] = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
+        [".png"]  = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
         [".webp"] = new[] { new byte[] { 0x52, 0x49, 0x46, 0x46 } }
     };
 
@@ -118,11 +118,20 @@ public class MenuItemsController : ControllerBase
         if (!validSignature)
             return BadRequest(new { code = "INVALID_FILE_SIGNATURE", message = "File contents do not match a valid image signature." });
 
-        // 5. Generate a GUID storage filename and keep original filename for display.
+        // 5. Capture any existing photo name so we can clean up the old file on replacement.
+        var previousStoredName = menuItem.PhotoStoredName;
+
+        // 6. Generate a GUID storage filename and keep original filename for display.
         var originalFileName = Path.GetFileName(photo.FileName);
         var storedName = $"{Guid.NewGuid():N}{ext}";
 
-        // 6. Save the photo using Exercise 1's file-storage service.
+        // 7. Delete the previous photo file before saving the new one.
+        if (!string.IsNullOrWhiteSpace(previousStoredName))
+        {
+            await _fileStorage.DeleteAsync(previousStoredName, HttpContext.RequestAborted);
+        }
+
+        // 8. Save the photo using Exercise 1's file-storage service.
         var savedName = await _fileStorage.SaveAsync(
             photoStream,
             storedName,
@@ -131,7 +140,7 @@ public class MenuItemsController : ControllerBase
         menuItem.PhotoStoredName = savedName;
         menuItem.PhotoOriginalName = originalFileName;
 
-        // 7. Return 201 Created with Location header pointing to the read endpoint.
+        // 9. Return 201 Created with Location header pointing to the read endpoint.
         var locationUrl = Url.Action(
             nameof(GetMenuItemPhoto),
             values: new { id = menuItem.Id })
@@ -176,7 +185,6 @@ public class MenuItemsController : ControllerBase
             _ => "image/jpeg"
         };
 
-        // Public menu photos can be cached by browsers/CDNs for 7 days.
         Response.Headers.CacheControl = "public, max-age=604800";
         Response.Headers.XContentTypeOptions = "nosniff";
 
