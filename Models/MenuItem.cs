@@ -7,4 +7,6 @@ public class MenuItem
     public string Category { get; set; } = "";
     public decimal Price { get; set; }
     public int RestaurantId { get; set; }
+    public string? PhotoStoredName { get; set; }
+    public string? PhotoOriginalName { get; set; }
 }

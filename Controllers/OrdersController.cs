@@ -1,8 +1,8 @@
-
 using AddisEats.Api.MiniProject.Capston.DTOs;
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Datas;
 using AddisEats.Api.MiniProject.Capston.Services.OrderService;
+using AddisEats.Api.MiniProject.Capston.Services.FileStorage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -19,13 +19,16 @@ public class OrdersController : ControllerBase
 {
     private readonly IOrderService _OrderService;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IFileStorage _fileStorage;
 
     public OrdersController(
         IOrderService orderService,
-        IAuthorizationService authorizationService)
+        IAuthorizationService authorizationService,
+        IFileStorage fileStorage)
     {
         _OrderService = orderService;
         _authorizationService = authorizationService;
+        _fileStorage = fileStorage;
     }
 
     [HttpGet("{id:int}", Name = "GetOrderById")]
@@ -47,6 +50,51 @@ public class OrdersController : ControllerBase
             return Forbid();
 
         return Ok(order);
+    }
+
+    [Authorize]
+    [HttpGet("{id:int}/confirmation-photo")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetConfirmationPhoto(int id)
+    {
+        var order = _OrderService.GetByID(id);
+
+        if (order is null)
+            return NotFound();
+
+        var authResult = await _authorizationService.AuthorizeAsync(
+            User, order, "OrderOwnerPolicy");
+
+        if (!authResult.Succeeded)
+            return Forbid();
+
+        // Replace with `order.ConfirmationPhotoStoredName` once that property is added to Order
+        var storedName = order.GetType()
+            .GetProperty("ConfirmationPhotoStoredName")?
+            .GetValue(order) as string;
+
+        if (string.IsNullOrWhiteSpace(storedName))
+            return NotFound();
+
+        var stream = await _fileStorage.OpenAsync(storedName, HttpContext.RequestAborted);
+        if (stream is null)
+            return NotFound();
+
+        var ext = Path.GetExtension(storedName).ToLowerInvariant();
+        var contentType = ext switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        return File(stream, contentType);
     }
 
     [Authorize(Roles = "Customer")]

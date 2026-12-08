@@ -26,9 +26,9 @@ public class MenuItemsController : ControllerBase
 
     private static readonly Dictionary<string, byte[][]> Signatures = new()
     {
-        [".jpg"]  = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
+        [".jpg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
         [".jpeg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
-        [".png"]  = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
+        [".png"] = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
         [".webp"] = new[] { new byte[] { 0x52, 0x49, 0x46, 0x46 } }
     };
 
@@ -128,9 +128,8 @@ public class MenuItemsController : ControllerBase
             storedName,
             HttpContext.RequestAborted);
 
-        // If MenuItem has photo properties (e.g., PhotoStoredName / PhotoOriginalName), assign them here:
-        // menuItem.PhotoStoredName = savedName;
-        // menuItem.PhotoOriginalName = originalFileName;
+        menuItem.PhotoStoredName = savedName;
+        menuItem.PhotoOriginalName = originalFileName;
 
         // 7. Return 201 Created with Location header pointing to the read endpoint.
         var locationUrl = Url.Action(
@@ -159,25 +158,27 @@ public class MenuItemsController : ControllerBase
         MenuItem? menuItem = Seed._MenuItems
             .FirstOrDefault(item => item.Id == id);
 
-        if (menuItem is null)
+        if (menuItem is null || string.IsNullOrWhiteSpace(menuItem.PhotoStoredName))
             return NotFound();
 
-        // Wire to your MenuItem's stored photo property when added (e.g., menuItem.PhotoStoredName)
-        string? storedName = null;
-        if (string.IsNullOrWhiteSpace(storedName))
-            return NotFound();
+        var stream = await _fileStorage.OpenAsync(
+            menuItem.PhotoStoredName,
+            HttpContext.RequestAborted);
 
-        var stream = await _fileStorage.OpenAsync(storedName, HttpContext.RequestAborted);
         if (stream is null)
             return NotFound();
 
-        var ext = Path.GetExtension(storedName).ToLowerInvariant();
+        var ext = Path.GetExtension(menuItem.PhotoStoredName).ToLowerInvariant();
         var contentType = ext switch
         {
             ".png" => "image/png",
             ".webp" => "image/webp",
             _ => "image/jpeg"
         };
+
+        // Public menu photos can be cached by browsers/CDNs for 7 days.
+        Response.Headers.CacheControl = "public, max-age=604800";
+        Response.Headers.XContentTypeOptions = "nosniff";
 
         return File(stream, contentType);
     }

@@ -12,4 +12,7 @@ public class Order
     public string Area { get; set; } = string.Empty;
     public int Qty { get; set; }
     public decimal TotalAmount { get; set; }
+    // In Order.cs
+    public string? ConfirmationPhotoStoredName { get; set; }
+    public string? ConfirmationPhotoOriginalName { get; set; }
 }
