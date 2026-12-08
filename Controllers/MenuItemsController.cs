@@ -106,7 +106,7 @@ public class MenuItemsController : ControllerBase
         if (!authResult.Succeeded)
             return Forbid();
 
-        // 4. Open the uploaded photo stream and check magic-byte signature.
+        // 4. Open the uploaded photo stream, read header, and rewind position to 0.
         await using var photoStream = photo.OpenReadStream();
         var header = new byte[8];
         var bytesRead = await photoStream.ReadAsync(header.AsMemory(0, 8), HttpContext.RequestAborted);
@@ -137,4 +137,4 @@ public class MenuItemsController : ControllerBase
                 storedName = savedName
             });
     }
-}  
+}
