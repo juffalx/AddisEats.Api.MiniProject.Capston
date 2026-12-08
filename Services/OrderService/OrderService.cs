@@ -4,6 +4,7 @@ using AddisEats.Api.MiniProject.Capston.Datas;
 using AddisEats.Api.MiniProject.Capston.Models;
 using AddisEats.Api.MiniProject.Capston.Results;
 using System.Linq;
+using AddisEats.Api.MiniProject.Capston.Notifications;
 
 namespace AddisEats.Api.MiniProject.Capston.Services.OrderService;
 
@@ -13,14 +14,18 @@ public class OrderService : IOrderService
 
     private static readonly List<Order> _Orders = new();
 
-    private static int NextId = 1;
-    private readonly ILogger<OrderService> _logger;
+    private static int NextId = 1; private readonly ILogger<OrderService> _logger;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEventBus _events;
 
-    public OrderService(ILogger<OrderService> logger, IHttpContextAccessor httpContextAccessor)
+    public OrderService(
+        ILogger<OrderService> logger,
+        IHttpContextAccessor httpContextAccessor,
+        IEventBus events)
     {
         _logger = logger;
         _httpContextAccessor = httpContextAccessor;
+        _events = events;
     }
 
     public Result<Order> Add(CreateOrderRequest req, User customer)
@@ -63,11 +68,12 @@ public class OrderService : IOrderService
             MenuItemId = menuItem.Id,
             Area = req.Area,
             Qty = req.Qty,
-            TotalAmount = total
+            TotalAmount = total,
+            PlacedOnUtc = DateTime.UtcNow
         };
 
         _Orders.Add(result);
-
+        _events.Raise(new OrderPlaced(result.Id));
         var correlationId = _httpContextAccessor.HttpContext?.TraceIdentifier;
 
         _logger.LogInformation(

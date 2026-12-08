@@ -50,8 +50,10 @@ builder.Services.AddScoped<IEmailSender>(sp =>
     }
 
     return new RetryingEmailSender(inner, sp.GetRequiredService<ILogger<RetryingEmailSender>>());
-});builder.Services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
-
+}); builder.Services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
+builder.Services.AddSingleton<ITemplateRenderer, TemplateRenderer>();
+builder.Services.AddSingleton<IEventBus, InProcessEventBus>();
+builder.Services.AddScoped<IEventHandler<OrderPlaced>, OrderPlacedEmailHandler>();
 // AddAuthentication() selects the authentication system.
 // AddJwtBearer() configures how that system handles Bearer tokens.
 

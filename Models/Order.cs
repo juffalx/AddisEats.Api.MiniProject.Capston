@@ -15,4 +15,5 @@ public class Order
     // In Order.cs
     public string? ConfirmationPhotoStoredName { get; set; }
     public string? ConfirmationPhotoOriginalName { get; set; }
+    public DateTime PlacedOnUtc { get; set; }
 }
