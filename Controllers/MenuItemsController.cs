@@ -24,6 +24,14 @@ public class MenuItemsController : ControllerBase
         "image/webp"
     };
 
+    private static readonly Dictionary<string, byte[][]> Signatures = new()
+    {
+        [".jpg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
+        [".jpeg"] = new[] { new byte[] { 0xFF, 0xD8, 0xFF } },
+        [".png"] = new[] { new byte[] { 0x89, 0x50, 0x4E, 0x47 } },
+        [".webp"] = new[] { new byte[] { 0x52, 0x49, 0x46, 0x46 } }
+    };
+
     private readonly IMenuService _menuService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IFileStorage _fileStorage;
@@ -98,12 +106,21 @@ public class MenuItemsController : ControllerBase
         if (!authResult.Succeeded)
             return Forbid();
 
-        // 4. Create a storage filename.
+        // 4. Open the uploaded photo stream and check magic-byte signature.
+        await using var photoStream = photo.OpenReadStream();
+        var header = new byte[8];
+        var bytesRead = await photoStream.ReadAsync(header.AsMemory(0, 8), HttpContext.RequestAborted);
+        photoStream.Position = 0;
+
+        var validSignature = Signatures.TryGetValue(ext, out var expectedSignatures) &&
+            expectedSignatures.Any(sig => bytesRead >= sig.Length && header.Take(sig.Length).SequenceEqual(sig));
+
+        if (!validSignature)
+            return BadRequest(new { code = "INVALID_FILE_SIGNATURE", message = "File contents do not match a valid image signature." });
+
+        // 5. Create a storage filename.
         var storedName =
             $"{menuItem.Id}-{Path.GetFileName(photo.FileName)}";
-
-        // 5. Open the uploaded photo stream.
-        await using var photoStream = photo.OpenReadStream();
 
         // 6. Save the photo using Exercise 1's file-storage service.
         var savedName = await _fileStorage.SaveAsync(
@@ -120,4 +137,4 @@ public class MenuItemsController : ControllerBase
                 storedName = savedName
             });
     }
-}
+}  
