@@ -1,4 +1,3 @@
-
 using AddisEats.Api.MiniProject.Capston.DTOs;
 using AddisEats.Api.MiniProject.Capston.Services.MenuService;
 using AddisEats.Api.MiniProject.Capston.Services.FileStorage;
@@ -14,6 +13,17 @@ namespace AddisEats.Api.MiniProject.Capston.Controllers;
 [Route("api/v1/menu/Create")]
 public class MenuItemsController : ControllerBase
 {
+    private const long MaxPhotoBytes = 5 * 1024 * 1024;
+
+    private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+
+    private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    };
+
     private readonly IMenuService _menuService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IFileStorage _fileStorage;
@@ -60,7 +70,17 @@ public class MenuItemsController : ControllerBase
     {
         // 1. Check the uploaded photo.
         if (photo is null || photo.Length == 0)
-            return BadRequest("Photo is required.");
+            return BadRequest(new { code = "FILE_EMPTY", message = "The file is empty." });
+
+        if (photo.Length > MaxPhotoBytes)
+            return BadRequest(new { code = "FILE_TOO_LARGE", message = "Maximum size is 5 MB." });
+
+        var ext = Path.GetExtension(photo.FileName).ToLowerInvariant();
+        if (!AllowedExtensions.Contains(ext))
+            return BadRequest(new { code = "FILE_TYPE_NOT_ALLOWED", message = "Only JPEG, PNG and WebP images are accepted." });
+
+        if (!AllowedContentTypes.Contains(photo.ContentType))
+            return BadRequest(new { code = "INVALID_CONTENT_TYPE", message = "Declared content type is not allowed." });
 
         // 2. Retrieve the menu item from server-side data.
         MenuItem? menuItem = Seed._MenuItems
