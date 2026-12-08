@@ -689,3 +689,11 @@ I completed an end-to-end audit across authentication, role authorization, fallb
 
 - Added `[ProducesResponseType(StatusCodes.Status401Unauthorized)]` and `[ProducesResponseType(StatusCodes.Status403Forbidden)]` to affected endpoints.
 - Verified in Swagger UI that `401` and `403` responses are visible on protected and restricted actions.
+
+## Day 65 – Exercise 1: Notification Matrix
+
+| Event       | Customer    | Restaurant | Courier |
+| ----------- | ----------- | ---------- | ------- |
+| OrderPlaced | Email + SMS | Email      | —       |
+
+Only `OrderPlaced` is raised by the API today. Other events (accepted, rejected, delivered, cancelled, payment failed) are not raised yet.
