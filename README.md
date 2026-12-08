@@ -697,3 +697,13 @@ I completed an end-to-end audit across authentication, role authorization, fallb
 | OrderPlaced | Email + SMS | Email      | —       |
 
 Only `OrderPlaced` is raised by the API today. Other events (accepted, rejected, delivered, cancelled, payment failed) are not raised yet.
+
+## Day 65 – Exercise 8: SMS Body
+
+```
+Addis Eats: order AE-2026-0091 confirmed. Yod Abyssinia, 530.50 ETB. Arriving in Bole by 20:15.
+```
+
+Length: 95 characters, so one SMS segment (the limit is 160 for English).
+
+In Amharic the same message uses Unicode encoding, where one segment holds only 70 characters, so it would be split into at least two segments and cost double.
