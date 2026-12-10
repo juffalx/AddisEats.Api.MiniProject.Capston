@@ -107,6 +107,8 @@ builder.Services.AddAuthorization(options =>
 policy.Requirements.Add(new MenuItemOwnerRequirement()));
 });
 
+builder.Services.AddSignalR();
+
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
@@ -254,7 +256,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-
+app.MapHub<OrderHub>("/hubs/orders");
 
 
 app.Run();
