@@ -87,7 +87,28 @@ builder.Services
             ValidateLifetime = true,  // ላይቭታይሙንም ቼክ አድርገው expired ሆኗል ወይስ አልሆነም ሚለውን
             ClockSkew = TimeSpan.FromSeconds(30)  //ቼክ ሲያደርግ የተወሰነ ልዩነት ፍቀድ በዚ ጊዜ 30 ሰከንድ የዘገየ ይቀበላል 
         };
-    });
+
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(token) &&
+                context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
+    }
+    );
+
+
+
 
 builder.Services.AddAuthorization(options =>
 {
@@ -106,6 +127,11 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("MenuItemOwnerPolicy", policy =>
 policy.Requirements.Add(new MenuItemOwnerRequirement()));
 });
+
+
+
+
+
 
 builder.Services.AddSignalR();
 

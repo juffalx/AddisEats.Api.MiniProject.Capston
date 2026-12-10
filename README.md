@@ -707,3 +707,7 @@ Addis Eats: order AE-2026-0091 confirmed. Yod Abyssinia, 530.50 ETB. Arriving in
 Length: 95 characters, so one SMS segment (the limit is 160 for English).
 
 In Amharic the same message uses Unicode encoding, where one segment holds only 70 characters, so it would be split into at least two segments and cost double.
+
+## Day 66 – Exercise 2: Query-String Token for Hubs
+
+The access token is read from `?access_token=` only for paths under `/hubs`. Tokens in URLs end up in proxy and server logs, so accepting them on every path would turn a logged URL into a working credential for the whole API.
