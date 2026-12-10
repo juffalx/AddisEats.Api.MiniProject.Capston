@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Order hub test</title>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 24px;
+      }
+      label {
+        display: block;
+        margin: 6px 0;
+      }
+      input {
+        padding: 4px;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 12px;
+        min-height: 160px;
+      }
+    </style>
+  </head>
+  <body>
+    <h3>Order hub test</h3>
+    <label
+      >API <input id="api" size="30" value="http://localhost:5179"
+    /></label>
+    <label>Token <input id="token" size="70" /></label>
+    <label>Order id <input id="orderId" size="5" /></label>
+    <button id="connect">Connect</button>
+    <button id="watch">Watch</button>
+    <button id="stop">Stop</button>
+    <p>Status: <b id="status">-</b> <span id="state"></span></p>
+    <pre id="log"></pre>
+    <script>
+      const el = (id) => document.getElementById(id);
+      let connection = null;
+      let watching = null;
+
+      const log = (text) => {
+        el('log').textContent =
+          `${new Date().toLocaleTimeString()} ${text}\n` +
+          el('log').textContent;
+      };
+
+      el('connect').onclick = async () => {
+        connection = new signalR.HubConnectionBuilder()
+          .withUrl(`${el('api').value}/hubs/orders`, {
+            accessTokenFactory: () => el('token').value,
+          })
+          .withAutomaticReconnect([0, 2000, 5000, 10000])
+          .build();
+
+        connection.on('OrderStatusChanged', (p) => {
+          el('status').textContent = p.status;
+          log(`pushed order ${p.orderId} ${p.status}`);
+        });
+
+        connection.onreconnecting(() => {
+          el('state').textContent = 'reconnecting...';
+          log('reconnecting');
+        });
+
+        connection.onclose(() => {
+          el('state').textContent = 'closed';
+          log('closed');
+        });
+
+        try {
+          await connection.start();
+          el('state').textContent = 'connected';
+          log('connected');
+        } catch (e) {
+          log(`connect failed ${e.message}`);
+        }
+      };
+
+      el('watch').onclick = async () => {
+        const id = Number(el('orderId').value);
+        try {
+          await connection.invoke('Watch', id);
+          watching = id;
+          log(`watching order ${id}`);
+        } catch (e) {
+          log(`watch refused: ${e.message}`);
+        }
+      };
+
+      el('stop').onclick = async () => {
+        watching = null;
+        await connection.stop();
+      };
+    </script>
+  </body>
+</html>

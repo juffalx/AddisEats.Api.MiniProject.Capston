@@ -1,4 +1,5 @@
 
+using AddisEats.Api.MiniProject.Capston.Hubs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
