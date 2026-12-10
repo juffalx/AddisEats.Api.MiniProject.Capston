@@ -711,3 +711,8 @@ In Amharic the same message uses Unicode encoding, where one segment holds only 
 ## Day 66 – Exercise 2: Query-String Token for Hubs
 
 The access token is read from `?access_token=` only for paths under `/hubs`. Tokens in URLs end up in proxy and server logs, so accepting them on every path would turn a logged URL into a working credential for the whole API.
+
+## Day 66 – Exercise 5: Cross-Customer Watch
+
+- Before the fix: customer B invoked `Watch` on customer A's order, joined the group, and received A's status updates.
+- After the fix: `Watch` checks `OrderOwnerPolicy` against the order. B was refused with `HubException: Not permitted.` and received nothing.
