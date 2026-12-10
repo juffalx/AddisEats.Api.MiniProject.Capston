@@ -16,4 +16,5 @@ public class Order
     public string? ConfirmationPhotoStoredName { get; set; }
     public string? ConfirmationPhotoOriginalName { get; set; }
     public DateTime PlacedOnUtc { get; set; }
+    public OrderStatus Status { get; set; } = OrderStatus.Placed;
 }

@@ -137,4 +137,38 @@ public class OrdersController : ControllerBase
             message = result.Error.Message
         });
     }
+
+    [Authorize(Roles = "Restaurant")]
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType(typeof(Order), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStatus(int id, UpdateOrderStatusRequest req)
+    {
+        if (!Enum.TryParse<OrderStatus>(req.Status, true, out var status) ||
+            !Enum.IsDefined(status))
+        {
+            return BadRequest(new { code = "Invalid_Status", message = "Status is not valid." });
+        }
+
+        var order = _OrderService.GetByID(id);
+
+        if (order is null)
+            return NotFound();
+
+        var authResult = await _authorizationService.AuthorizeAsync(
+            User, order, "OrderOwnerPolicy");
+
+        if (!authResult.Succeeded)
+            return Forbid();
+
+        var result = _OrderService.UpdateStatus(id, status);
+
+        if (!result.IsSuccess)
+            return NotFound();
+
+        return Ok(result.Value);
+    }
 }

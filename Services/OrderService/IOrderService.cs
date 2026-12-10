@@ -8,4 +8,5 @@ public interface IOrderService
 {
     Order? GetByID(int id);
     Result<Order> Add(CreateOrderRequest item, User customer);
+    Result<Order> UpdateStatus(int id, OrderStatus status);
 }

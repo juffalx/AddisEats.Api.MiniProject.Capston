@@ -92,4 +92,29 @@ public class OrderService : IOrderService
     {
         return _Orders.FirstOrDefault(o => o.Id == id);
     }
+
+    public Result<Order> UpdateStatus(int id, OrderStatus status)
+    {
+        var order = _Orders.FirstOrDefault(o => o.Id == id);
+
+        if (order is null)
+        {
+            return Result<Order>.Failure(new Error
+            {
+                Code = "Order_Not_Found",
+                Message = "Order not found."
+            });
+        }
+
+        order.Status = status;
+
+        _events.Raise(new OrderStatusChanged(order.Id, order.Status));
+
+        _logger.LogInformation(
+            "Order {OrderId} status changed to {Status}",
+            order.Id,
+            order.Status);
+
+        return Result<Order>.Success(order);
+    }
 }

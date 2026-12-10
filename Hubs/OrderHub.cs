@@ -11,7 +11,11 @@ public class OrderHub : Hub
     {
         _logger = logger;
     }
-
+    // add on purpose for insecure 
+    public async Task Watch(int orderId)
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, HubNames.OrderGroup(orderId));
+    }
     public override async Task OnConnectedAsync()
     {
         _logger.LogInformation("Hub Connected {ConnectedId}", Context.ConnectionId);
