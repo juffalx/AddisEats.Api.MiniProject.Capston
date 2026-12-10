@@ -76,3 +76,8 @@ Required improvement: Assign customer identity using the authenticated user's ID
 - Confirmed `appsettings.json` and `appsettings.Development.json` contain no JWT signing key.
 
 **Security note:** User Secrets are for development only. Production should use environment variables or a managed secrets vault.
+
+### 7. What can I reach over the hub?
+
+- Hub payloads carry only an order id and a status. No token, entity, phone number, address or amount is ever pushed.
+- Every `Watch` call is authorized against the order with `OrderOwnerPolicy`. A refused call throws `HubException` and the connection joins no group.
