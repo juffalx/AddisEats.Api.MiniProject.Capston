@@ -720,3 +720,9 @@ The access token is read from `?access_token=` only for paths under `/hubs`. Tok
 ## Day 66 – Exercise 7: Refetch After Reconnect
 
 Without the refetch, the client would have shown the status from before the disconnect, because updates sent while the socket was down are never replayed (SignalR delivers at most once).
+
+## Day 66 – Exercise 8: Running Two Instances
+
+A SignalR connection belongs to the single server process that accepted it. If two instances of this API run behind a load balancer, a customer's socket may be on server A while the restaurant's PATCH is handled by server B. Server B pushes to the group `order-N`, but that group only exists in B's memory, so the customer receives nothing. It works on a laptop and fails intermittently in production, depending on which server the customer connected to.
+
+The fix is a backplane: with Redis, every server publishes each hub message to Redis and every server delivers it to its own connected clients (`AddSignalR().AddStackExchangeRedis(...)`). Sticky sessions are the other option, but they make deployment and failover worse. Azure SignalR Service is a managed backplane. This project runs one instance, so no backplane is configured.
