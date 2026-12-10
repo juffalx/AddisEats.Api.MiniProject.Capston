@@ -716,3 +716,7 @@ The access token is read from `?access_token=` only for paths under `/hubs`. Tok
 
 - Before the fix: customer B invoked `Watch` on customer A's order, joined the group, and received A's status updates.
 - After the fix: `Watch` checks `OrderOwnerPolicy` against the order. B was refused with `HubException: Not permitted.` and received nothing.
+
+## Day 66 – Exercise 7: Refetch After Reconnect
+
+Without the refetch, the client would have shown the status from before the disconnect, because updates sent while the socket was down are never replayed (SignalR delivers at most once).

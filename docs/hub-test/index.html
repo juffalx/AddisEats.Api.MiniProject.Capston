@@ -45,6 +45,22 @@
           `${new Date().toLocaleTimeString()} ${text}\n` +
           el('log').textContent;
       };
+      async function refetch() {
+        if (!watching) return;
+        const res = await fetch(
+          `${el('api').value}/api/v1/orders/${watching}`,
+          {
+            headers: { Authorization: `Bearer ${el('token').value}` },
+          }
+        );
+        if (res.ok) {
+          const order = await res.json();
+          el('status').textContent = order.status;
+          log(`refetched status ${order.status}`);
+        } else {
+          log(`refetch failed ${res.status}`);
+        }
+      }
 
       el('connect').onclick = async () => {
         connection = new signalR.HubConnectionBuilder()
@@ -63,7 +79,15 @@
           el('state').textContent = 'reconnecting...';
           log('reconnecting');
         });
-
+        connection.onreconnected(async () => {
+          el('state').textContent = 'connected';
+          log('reconnected');
+          if (watching) {
+            await connection.invoke('Watch', watching);
+            log(`re-joined order ${watching}`);
+            await refetch();
+          }
+        });
         connection.onclose(() => {
           el('state').textContent = 'closed';
           log('closed');
