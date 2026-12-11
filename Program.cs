@@ -26,6 +26,7 @@ using AddisEats.Api.MiniProject.Capston.Services.FileStorage;
 using AddisEats.Api.MiniProject.Capston.Notifications;
 using AddisEats.Api.MiniProject.Capston.Hubs;
 using AddisEats.Api.MiniProject.Capston.Services.ComplaintService;
+using AddisEats.Api.MiniProject.Capston.Ai;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -44,6 +45,18 @@ builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
 builder.Services.AddScoped<FileEmailSender>();
 builder.Services.AddScoped<IEventHandler<OrderStatusChanged>, OrderStatusChangedHubHandler>();
 builder.Services.AddScoped<IComplaintService, ComplaintService>();
+builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
+
+builder.Services.AddHttpClient<HostedAiClient>((sp, c) =>
+{
+    var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value;
+    c.BaseAddress = new Uri(string.IsNullOrWhiteSpace(o.BaseUrl) ? "http://localhost/" : o.BaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds);
+    if (!string.IsNullOrWhiteSpace(o.ApiKey))
+        c.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", o.ApiKey);
+});
+builder.Services.AddScoped<IAiClient>(sp => sp.GetRequiredService<HostedAiClient>());
 builder.Services.AddScoped<IEmailSender>(sp =>
 {
     IEmailSender inner = sp.GetRequiredService<FileEmailSender>();
