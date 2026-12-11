@@ -112,8 +112,8 @@ public class HostedAiClient : IAiClient
             }
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException
-                                       or InvalidOperationException or IndexOutOfRangeException
-                                       or FormatException)
+        or InvalidOperationException or IndexOutOfRangeException
+        or FormatException)
         {
             return AiErrors.Fail(AiErrors.Unparseable, "Could not read the response.");
         }
@@ -140,4 +140,5 @@ public class HostedAiClient : IAiClient
 
         return TimeSpan.FromMilliseconds(500 * Math.Pow(2, attempt - 1));   // 0.5s, 1s, 2s
     }
-}s
+}
+s

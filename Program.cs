@@ -57,8 +57,9 @@ builder.Services.AddHttpClient<HostedAiClient>((sp, c) =>
         c.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", o.ApiKey);
 });
-builder.Services.AddScoped<IAiClient>(sp => sp.GetRequiredService<HostedAiClient>());
-builder.Services.AddScoped<IEmailSender>(sp =>
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<CachingAiClient>();
+builder.Services.AddScoped<IAiClient>(sp => sp.GetRequiredService<CachingAiClient>()); builder.Services.AddScoped<IEmailSender>(sp =>
 {
     IEmailSender inner = sp.GetRequiredService<FileEmailSender>();
 
