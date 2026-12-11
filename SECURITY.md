@@ -81,3 +81,13 @@ Required improvement: Assign customer identity using the authenticated user's ID
 
 - Hub payloads carry only an order id and a status. No token, entity, phone number, address or amount is ever pushed.
 - Every `Watch` call is authorized against the order with `OrderOwnerPolicy`. A refused call throws `HubException` and the connection joins no group.
+
+### Day 67 — AI model rules
+
+1. The model's reply is untrusted input. It is parsed, the category is matched by name against the six allowed values, and the confidence is clamped to 0–1. It is never rendered raw, executed, or used for any permission decision.
+2. Authorization is code (Day 62). The model is never asked whether a user may do something.
+3. Only the complaint text is sent, after phone numbers, emails and long digit runs are stripped. Never the order, the customer, tokens, keys or payment detail.
+4. The API key is in user secrets. The prompt and the model's reply are never logged. Only text lengths, token counts and the correlation id are.
+5. Prompt injection has no clean fix. Mitigations: instructions in the system message, delimited user text, no secrets in prompts, output validated to an enum, and instruction-like text routed to the General queue for a human.
+6. The feature flag `Ai:Enabled` disables every provider call without a redeploy. With it off, complaints are still accepted and routed to General.
+    
