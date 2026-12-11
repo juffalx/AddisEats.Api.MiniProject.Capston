@@ -279,6 +279,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapPost("/dev/ai/parse", (ParseProbe p) =>
+        Results.Ok(AiResponseParser.Parse(p.Raw))).AllowAnonymous();
+}
 app.UseMiddleware<ExceptionMiddleware>();
 
 app.UseMiddleware<CorrelationIdMiddleware>();
