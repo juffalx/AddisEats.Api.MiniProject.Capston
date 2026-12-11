@@ -45,6 +45,7 @@ builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
 builder.Services.AddScoped<FileEmailSender>();
 builder.Services.AddScoped<IEventHandler<OrderStatusChanged>, OrderStatusChangedHubHandler>();
 builder.Services.AddScoped<IComplaintService, ComplaintService>();
+builder.Services.AddScoped<IEventHandler<ComplaintRaised>, ComplaintRaisedHandler>();
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
 
 builder.Services.AddHttpClient<HostedAiClient>((sp, c) =>
