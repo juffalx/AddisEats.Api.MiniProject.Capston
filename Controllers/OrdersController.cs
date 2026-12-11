@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using Microsoft.AspNetCore.RateLimiting;
+using AddisEats.Api.MiniProject.Capston.Services.ComplaintService;
 
 /// <summary>
 /// Provides endpoints for retrieving and creating customer orders.
@@ -20,15 +21,18 @@ public class OrdersController : ControllerBase
     private readonly IOrderService _OrderService;
     private readonly IAuthorizationService _authorizationService;
     private readonly IFileStorage _fileStorage;
+    private readonly IComplaintService _complaintService;
 
     public OrdersController(
         IOrderService orderService,
         IAuthorizationService authorizationService,
-        IFileStorage fileStorage)
+        IFileStorage fileStorage,
+        IComplaintService complaintService)
     {
         _OrderService = orderService;
         _authorizationService = authorizationService;
         _fileStorage = fileStorage;
+        _complaintService = complaintService;
     }
 
     [HttpGet("{id:int}", Name = "GetOrderById")]
@@ -170,5 +174,63 @@ public class OrdersController : ControllerBase
             return NotFound();
 
         return Ok(result.Value);
+    }
+
+
+    [Authorize(Roles = "Customer")]
+    [HttpPost("{id:int}/complaints")]
+    [ProducesResponseType(typeof(ComplaintDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CreateComplaint(int id, CreateComplaintRequest req)
+    {
+        var order = _OrderService.GetByID(id);
+
+        if (order is null)
+            return NotFound();
+
+        // Authorized against the order (Day 62): only its owner may complain about it.
+        var authResult = await _authorizationService.AuthorizeAsync(
+            User, order, "OrderOwnerPolicy");
+
+        if (!authResult.Succeeded)
+            return Forbid();
+
+        var result = _complaintService.Add(id, req.Text.Trim());
+
+        if (!result.IsSuccess)
+            return BadRequest(new { code = result.Error!.Code, message = result.Error.Message });
+
+        return CreatedAtAction(
+            nameof(GetComplaint),
+            new { id, complaintId = result.Value!.Id },
+            ComplaintDto.From(result.Value));
+    }
+
+    [HttpGet("{id:int}/complaints/{complaintId:int}")]
+    [ProducesResponseType(typeof(ComplaintDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetComplaint(int id, int complaintId)
+    {
+        var order = _OrderService.GetByID(id);
+
+        if (order is null)
+            return NotFound();
+
+        var authResult = await _authorizationService.AuthorizeAsync(
+            User, order, "OrderOwnerPolicy");
+
+        if (!authResult.Succeeded)
+            return Forbid();
+
+        var complaint = _complaintService.GetById(complaintId);
+
+        // A complaint that belongs to another order is "not found", never leaked.
+        if (!complaint.IsSuccess || complaint.Value!.OrderId != id)
+            return NotFound();
+
+        return Ok(ComplaintDto.From(complaint.Value));
     }
 }

@@ -25,6 +25,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using AddisEats.Api.MiniProject.Capston.Services.FileStorage;
 using AddisEats.Api.MiniProject.Capston.Notifications;
 using AddisEats.Api.MiniProject.Capston.Hubs;
+using AddisEats.Api.MiniProject.Capston.Services.ComplaintService;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -42,6 +43,7 @@ builder.Services.AddScoped<IAuthorizationHandler, MenuItemOwnerHandler>();
 builder.Services.AddScoped<IFileStorage, LocalFileStorage>();
 builder.Services.AddScoped<FileEmailSender>();
 builder.Services.AddScoped<IEventHandler<OrderStatusChanged>, OrderStatusChangedHubHandler>();
+builder.Services.AddScoped<IComplaintService, ComplaintService>();
 builder.Services.AddScoped<IEmailSender>(sp =>
 {
     IEmailSender inner = sp.GetRequiredService<FileEmailSender>();
