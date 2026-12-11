@@ -47,6 +47,8 @@ builder.Services.AddScoped<IEventHandler<OrderStatusChanged>, OrderStatusChanged
 builder.Services.AddScoped<IComplaintService, ComplaintService>();
 builder.Services.AddScoped<IEventHandler<ComplaintRaised>, ComplaintRaisedHandler>();
 builder.Services.Configure<AiOptions>(builder.Configuration.GetSection("Ai"));
+builder.Services.AddScoped<FakeAiClient>();
+builder.Services.AddScoped<IAiClient, SwitchableAiClient>();   // the flag lives here
 
 builder.Services.AddHttpClient<HostedAiClient>((sp, c) =>
 {
